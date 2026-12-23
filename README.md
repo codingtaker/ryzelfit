@@ -9,7 +9,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les cinq fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les cinq fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -26,9 +26,24 @@ Les navigateurs n'ouvrent la caméra qu'en HTTPS (ou sur `localhost`). Sur tél�
 
 ## Mise en ligne sur Vercel
 
-Importe le dépôt et ajoute les variables de `.env.example`. `vercel.json` lance chaque nuit `/api/cron/nuit`, qui valide les preuves sans réponse depuis 24 h, clôt les versus finis et efface les vidéos jugées depuis plus de 24 h et prépare les semaines du coach IA.
+Crée un projet Vercel et ajoute-lui les variables de `.env.example`. `vercel.json` lance chaque nuit `/api/cron/nuit`, qui valide les preuves sans réponse depuis 24 h, clôt les versus finis et efface les vidéos jugées depuis plus de 24 h et prépare les semaines du coach IA.
 
 L'envoi d'e-mails intégré à Supabase est très limité. Avant d'ouvrir à d'autres joueurs, branche un service SMTP.
+
+### Vérifications et déploiement automatiques
+
+`.github/workflows/ci.yml` lance le build, les types et les tests des règles SQL (`npm test`) à chaque pull request. Sur `main`, si tout est au vert, il installe les nouvelles migrations puis publie sur Vercel. Le déploiement Git de Vercel est coupé dans `vercel.json`, pour ne jamais publier avant les migrations.
+
+À créer dans GitHub, **Settings > Secrets and variables > Actions** :
+
+| Nom | Type | Où le trouver |
+| --- | --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Secret | Supabase, Account > Access Tokens |
+| `VERCEL_TOKEN` | Secret | Vercel, Account Settings > Tokens |
+| `VERCEL_ORG_ID` | Variable | `.vercel/project.json`, après `npx vercel link` |
+| `VERCEL_PROJECT_ID` | Variable | `.vercel/project.json`, après `npx vercel link` |
+
+Sans `VERCEL_PROJECT_ID`, le déploiement est ignoré.
 
 ## Coach IA
 
@@ -43,6 +58,7 @@ Le coach compose une semaine de quêtes avec [Rodium AI](https://www.rodiumai.io
 | Dossier | Contenu |
 | --- | --- |
 | `supabase/migrations` | Tables, droits et règles du jeu |
+| `tests` | Tests des règles, sur une base Postgres en mémoire |
 | `app/actions.ts` | Actions du joueur, appelées par les écrans |
 | `app/(jeu)` | Quêtes, création, alliés, profil |
 | `app/(jeu)/arene` | Versus : défis, scores, preuves à juger |
