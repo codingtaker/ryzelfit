@@ -47,3 +47,10 @@ export const getFlames = cache(async () => {
   if (error) throw new Error(error.message);
   return new Map((data as Flames[]).map((f) => [f.user_id, f]));
 });
+
+/** Clôt les versus finis avant de lire les scores et l'XP. */
+export const refreshVersus = cache(async () => {
+  const { supabase } = await requirePlayer();
+  const { error } = await supabase.rpc("refresh_versus");
+  if (error) console.error(error);
+});

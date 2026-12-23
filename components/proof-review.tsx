@@ -2,15 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { reviewProof } from "@/app/actions";
+import { reviewProof, reviewVersusProof } from "@/app/actions";
 import { UNITS, type Unit } from "@/lib/game";
 import { Seal } from "./sigils";
 import { Message } from "./ui";
 
 const REACTIONS = ["🔥", "💪", "👏", "😂"];
-type Props = { id: string; url: string | null; name: string; title: string; goal: string; unit: Unit; reported: number; gesture: string };
+type Props = { id: string; url: string | null; name: string; title: string; goal?: string; versus?: boolean; unit: Unit; reported: number; gesture: string };
 
-export function ProofReview({ id, url, name, title, goal, unit, reported, gesture }: Props) {
+export function ProofReview({ id, url, name, title, goal, versus, unit, reported, gesture }: Props) {
   const router = useRouter();
   const [reaction, setReaction] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<"validee" | "refusee">();
@@ -18,7 +18,7 @@ export function ProofReview({ id, url, name, title, goal, unit, reported, gestur
   const [pending, start] = useTransition();
 
   const judge = (accept: boolean) => start(async () => {
-    const r = await reviewProof(id, accept, reaction);
+    const r = await (versus ? reviewVersusProof : reviewProof)(id, accept, reaction);
     if (r.error) return setError(r.error);
     setVerdict(accept ? "validee" : "refusee");
     router.refresh();
@@ -34,7 +34,7 @@ export function ProofReview({ id, url, name, title, goal, unit, reported, gestur
       <div className="grid gap-3 p-5">
         <div>
           <h3 className="text-2xl">{name} : {title}</h3>
-          <p>Objectif : {goal}. Total annoncé : <b>{reported} {UNITS[unit]}</b>.</p>
+          <p>{goal && `Objectif : ${goal}. `}Total annoncé : <b>{reported} {UNITS[unit]}</b>.</p>
           <p className="text-cendre">Geste à voir au début : {gesture.toLowerCase()}.</p>
         </div>
         <div className="flex gap-2" role="group" aria-label="Ajouter une réaction">
