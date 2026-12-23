@@ -1,0 +1,92 @@
+import Link from "next/link";
+import { QuestCard } from "@/components/quest-card";
+import { FlameStatus } from "@/components/flame-status";
+import { NewBadges } from "@/components/badges";
+import { RankSigil, XpWick } from "@/components/sigils";
+import { longDate, type Quest } from "@/lib/game";
+import { getFlames, getFriends, openDay, requirePlayer } from "@/lib/player";
+
+export default async function Page() {
+  const { supabase, me } = await requirePlayer();
+  const day = await openDay();
+  await supabase.rpc("claim_badges");
+  const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }] = await Promise.all([
+    getFriends(),
+    supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
+      .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
+    // Relu après l'ouverture du jour : une validation automatique a pu ajouter de l'XP.
+    supabase.from("profiles").select("xp").eq("id", me.id).single(),
+    getFlames(),
+    supabase.from("user_badges").select("badge").eq("user_id", me.id).is("seen_at", null),
+  ]);
+  if (error) throw new Error(error.message);
+
+  const { data: tries } = await supabase.from("proofs").select("quest_id").eq("user_id", me.id)
+    .in("quest_id", data.filter((q) => q.status === "refusee").map((q) => q.id));
+  const canRetry = (q: Quest) => q.status === "refusee" && tries?.filter((t) => t.quest_id === q.id).length === 1;
+
+  const today = data.filter((q) => q.quest_date === day.today);
+  const late = data.filter((q) => q.quest_date === yesterday && canRetry(q));
+  const soon = data.filter((q) => q.quest_date > day.today);
+  const names = Object.fromEntries(friends.map((f) => [f.id, f.username!]));
+  const programme = today.filter((q) => q.source === "programme");
+  const extra = today.filter((q) => q.source !== "programme");
+  const xp = fresh?.xp ?? me.xp;
+  const done = today.length > 0 && today.every((q) => q.status === "validee" || q.status === "en_attente");
+
+  const card = (q: Quest) => (
+    <QuestCard key={q.id} quest={q} canFilm={friends.length > 0 && (q.status === "a_faire" || canRetry(q))}
+      from={q.source === "ami" ? names[q.created_by ?? ""] ?? "un ami" : undefined} />
+  );
+
+  return (
+    <>
+      <header className="flex items-center justify-between gap-4">
+        <div>
+          <p className="text-cendre first-letter:uppercase">{longDate(day.today)}</p>
+          <h1 className="text-4xl">{programme.length ? "Tes quêtes du jour" : "Jour de repos"}</h1>
+        </div>
+        <RankSigil xp={xp} />
+      </header>
+      <div className="mt-5"><XpWick xp={xp} /></div>
+      <FlameStatus flame={flames.get(me.id)!} rest={!programme.length} />
+      {!!badges?.length && <NewBadges ids={badges.map((b) => b.badge)} />}
+
+      {friends.length === 0 && (
+        <section className="mt-8 border-l-4 border-braise pl-4">
+          <h2 className="text-2xl">Il te manque un allié</h2>
+          <p className="my-2">C'est lui qui valide tes vidéos. Invite un ami pour pouvoir te filmer.</p>
+          <Link className="btn btn-braise mt-1" href="/allies">Inviter un ami</Link>
+        </section>
+      )}
+
+      {late.length > 0 && (
+        <section className="mt-8 grid gap-3">
+          <h2 className="text-2xl">À refaire aujourd'hui</h2>
+          {late.map(card)}
+        </section>
+      )}
+
+      <section className="mt-8 grid gap-3" aria-label="Programme du jour">
+        {done && <p className="text-xl text-mousse">Tu as tout fait pour aujourd'hui.</p>}
+        {programme.length ? programme.map(card)
+          : <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}
+      </section>
+
+      {extra.length > 0 && (
+        <section className="mt-8 grid gap-3"><h2 className="text-2xl">Quêtes entre amis et perso</h2>{extra.map(card)}</section>
+      )}
+
+      {soon.length > 0 && (
+        <section className="mt-8"><h2 className="text-2xl">Bientôt</h2>
+          <ul className="mt-2 divide-y divide-joint">
+            {soon.slice(0, 5).map((q) => (
+              <li key={q.id} className="flex justify-between gap-4 py-2"><span>{q.title}</span><span className="text-right text-cendre">{longDate(q.quest_date)}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}

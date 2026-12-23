@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --color-nuit: #0d1b21;
+  --color-dalle: #17292f;
+  --color-joint: #34505a;
+  --color-os: #f0efe9;
+  --color-cendre: #a9bcc1;
+  --color-braise: #dc202b;
+  --color-logo: #e8242e;
+  --color-laiton: #dcb562;
+  --color-mousse: #9cc682;
+  --color-sang: #ffa46b;
+  --font-titre: "Texturina Variable", "Times New Roman", serif;
+  --font-corps: "Alegreya Sans", system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-nuit); color: var(--color-os); color-scheme: dark; }
+  body { font-family: var(--font-corps); font-size: 1.125rem; line-height: 1.45; min-height: 100dvh; }
+  h1, h2, h3 { font-family: var(--font-titre); font-weight: 750; line-height: 1.12; letter-spacing: -.01em; text-wrap: balance; }
+  button, summary, label { cursor: pointer; }
+  :focus-visible { outline: 3px solid var(--color-laiton); outline-offset: 3px; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem;
+    padding: .5rem 1.25rem; font-weight: 700; border-radius: 4px; text-align: center;
+  }
+  .btn:disabled { opacity: .55; cursor: progress; }
+  .btn-braise { background: var(--color-braise); color: #fff; }
+  .btn-pierre { border: 1px solid var(--color-joint); background: var(--color-dalle); color: var(--color-os); }
+  .lien { text-decoration: underline; text-underline-offset: 4px; min-height: 2.75rem; }
+  .champ {
+    width: 100%; min-height: 3rem; padding: .5rem .85rem; border-radius: 4px;
+    background: #091317; border: 1px solid var(--color-joint); color: var(--color-os);
+  }
+  .choix { display: block; position: relative; }
+  .choix > input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+  .choix > span {
+    display: block; min-height: 3rem; padding: .65rem .9rem; border-radius: 4px;
+    border: 1px solid var(--color-joint); background: var(--color-dalle);
+  }
+  .choix > input:checked + span { border-color: var(--color-laiton); box-shadow: inset 0 0 0 1px var(--color-laiton); }
+  .choix > input:focus-visible + span { outline: 3px solid var(--color-laiton); outline-offset: 3px; }
+  /* Contrat : coins coupés, comme une feuille clouée au tableau des quêtes. */
+  .contrat {
+    background: var(--color-dalle);
+    clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  }
+  .meche { height: 6px; background: var(--color-joint); border-radius: 3px; }
+  .meche > i { display: block; height: 100%; border-radius: 3px; background: var(--color-laiton); position: relative; }
+  .meche > i::after {
+    content: ""; position: absolute; right: -5px; top: -3px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--color-logo); box-shadow: 0 0 14px 3px color-mix(in srgb, var(--color-logo) 65%, transparent);
+  }
+  .coup { animation: coup .45s cubic-bezier(.2, 1.4, .5, 1) both; }
+}
+@keyframes coup { from { transform: scale(2.4) rotate(-18deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .coup { animation: none; } }

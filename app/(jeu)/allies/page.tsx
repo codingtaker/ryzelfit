@@ -1,0 +1,86 @@
+import { headers } from "next/headers";
+import { InviteBox, RemoveFriend } from "@/components/invite";
+import { ProofReview } from "@/components/proof-review";
+import { RankSigil } from "@/components/sigils";
+import { Flame } from "@/components/logo";
+import { days, goal, levelName, nf, type Quest } from "@/lib/game";
+import { getFlames, getFriends, openDay, requirePlayer } from "@/lib/player";
+
+type Row = { id: string; path: string; reported: number; gesture: string; user_id: string; quests: Quest };
+
+export default async function Page() {
+  const { supabase, me } = await requirePlayer();
+  const { today } = await openDay();
+  const [friends, { data: invite }, { data: proofs, error }, flames, { data: ranking }] = await Promise.all([
+    getFriends(),
+    supabase.from("invites").select("code").eq("user_id", me.id).single(),
+    supabase.from("proofs").select("id, path, reported, gesture, user_id, quests(*)")
+      .eq("reviewer_id", me.id).eq("status", "en_attente").order("created_at").returns<Row[]>(),
+    getFlames(),
+    supabase.rpc("week_ranking"),
+  ]);
+  if (error) throw new Error(error.message);
+
+  const { data: urls } = proofs.length
+    ? await supabase.storage.from("preuves").createSignedUrls(proofs.map((p) => p.path), 3600) : { data: [] };
+  const { data: theirs } = await supabase.from("quests").select("user_id, status")
+    .in("user_id", friends.map((f) => f.id)).eq("quest_date", today);
+
+  const h = await headers();
+  const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const progress = (id: string) => {
+    const quests = theirs?.filter((q) => q.user_id === id) ?? [];
+    if (!quests.length) return "Rien de prévu aujourd'hui";
+    return `Quêtes du jour : ${quests.filter((q) => q.status === "validee" || q.status === "en_attente").length} sur ${quests.length}`;
+  };
+
+  return (
+    <>
+      <h1 className="text-4xl">Tes alliés</h1>
+      {proofs.length > 0 && (
+        <section className="mt-6 grid gap-6">
+          <h2 className="text-2xl">Preuves à valider</h2>
+          {proofs.map((p, i) => (
+            <ProofReview key={p.id} id={p.id} url={urls?.[i]?.signedUrl ?? null} title={p.quests.title} goal={goal(p.quests)}
+              unit={p.quests.unit} reported={p.reported} gesture={p.gesture}
+              name={friends.find((f) => f.id === p.user_id)?.username ?? "Un ancien allié"} />
+          ))}
+        </section>
+      )}
+      <section className="mt-8">
+        {friends.length === 0 && <p>Pas encore d'allié. Envoie ton lien à un ami : il l'ouvre, crée son compte, et vous voilà alliés.</p>}
+        <ul className="divide-y divide-joint">
+          {friends.map((f) => (
+            <li key={f.id} className="flex items-center gap-4 py-4">
+              <RankSigil xp={f.xp} size={48} />
+              <div className="min-w-0 grow">
+                <p className="truncate text-xl font-bold">{f.username}</p>
+                <p className="text-cendre">{levelName(f.level)}, {nf.format(f.xp)} XP</p>
+                <p className="text-cendre">{progress(f.id)}</p>
+                <p className="mt-1 flex items-center gap-2"><Flame lit={(flames.get(f.id)?.duo ?? 0) > 0} size={22} />
+                  {flames.get(f.id)?.duo ? `Flamme de duo : ${days(flames.get(f.id)!.duo)}` : "Faites tous les deux une quête pour allumer votre flamme"}</p>
+              </div>
+              <RemoveFriend id={f.id} name={f.username!} />
+            </li>
+          ))}
+        </ul>
+      </section>
+      {friends.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-2xl">Classement de la semaine</h2>
+          <ol className="mt-2 divide-y divide-joint">
+            {(ranking as { user_id: string; xp: number }[] ?? []).map((r, i) => (
+              <li key={r.user_id} className="flex items-baseline gap-4 py-2 text-xl">
+                <span className="font-titre w-6 text-laiton">{i + 1}</span>
+                <span className="min-w-0 grow truncate">{r.user_id === me.id ? <b>Toi</b> : friends.find((f) => f.id === r.user_id)?.username}</span>
+                <span>{nf.format(r.xp)} XP</span>
+              </li>
+            ))}
+          </ol>
+          <p className="mt-1 text-cendre">Remis à zéro chaque lundi.</p>
+        </section>
+      )}
+      <InviteBox url={`${origin}/rejoindre/${invite?.code}`} />
+    </>
+  );
+}

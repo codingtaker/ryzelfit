@@ -1,0 +1,28 @@
+import Link from "next/link";
+import { goal, type Quest } from "@/lib/game";
+import { DeleteQuest } from "./delete-quest";
+import { Seal } from "./sigils";
+
+export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: boolean; from?: string }) {
+  return (
+    <article className="contrat p-4 pl-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="break-words text-2xl">{q.title}</h3>
+          <p className="mt-1 text-xl">{goal(q)} <span className="ml-2 whitespace-nowrap font-bold text-laiton">+{q.xp} XP</span></p>
+          {from && <p className="text-cendre">Envoyée par {from}</p>}
+        </div>
+        <Seal status={q.status} />
+      </div>
+      {q.status === "refusee" && <p className="mt-2 text-sang">{canFilm ? "Preuve refusée. Il te reste un essai." : "Preuve refusée deux fois."}</p>}
+      {q.status === "en_attente" && <p className="mt-2 text-cendre">Ton ami a 24 heures pour regarder ta vidéo.</p>}
+      {q.instruction && canFilm && <p className="mt-2 text-cendre">{q.instruction}</p>}
+      {(canFilm || (q.source !== "programme" && q.status === "a_faire")) && (
+        <div className="mt-4 flex items-center gap-4">
+          {canFilm && <Link className="btn btn-braise grow" href={`/filmer/${q.id}`}>Me filmer</Link>}
+          {q.source !== "programme" && q.status === "a_faire" && <DeleteQuest id={q.id} />}
+        </div>
+      )}
+    </article>
+  );
+}
