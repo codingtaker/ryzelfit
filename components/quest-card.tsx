@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { goal, type Quest } from "@/lib/game";
 import { DeleteQuest } from "./delete-quest";
+import { PainButton } from "./coach-actions";
 import { Seal } from "./sigils";
 
 export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: boolean; from?: string }) {
@@ -10,6 +11,7 @@ export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: 
         <div className="min-w-0">
           <h3 className="break-words text-2xl">{q.title}</h3>
           <p className="mt-1 text-xl">{goal(q)} <span className="ml-2 whitespace-nowrap font-bold text-laiton">+{q.xp} XP</span></p>
+          {q.sets > 1 && !!q.rest_seconds && <p className="text-cendre">Repos entre les séries : {q.rest_seconds} s</p>}
           {from && <p className="text-cendre">Envoyée par {from}</p>}
         </div>
         <Seal status={q.status} />
@@ -23,6 +25,7 @@ export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: 
           {q.source !== "programme" && q.status === "a_faire" && <DeleteQuest id={q.id} />}
         </div>
       )}
+      {q.source === "programme" && q.status === "a_faire" && q.exercise_id && <PainButton exercise={q.exercise_id} />}
     </article>
   );
 }

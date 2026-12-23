@@ -68,7 +68,9 @@ export default async function Page() {
         </section>
       )}
 
-      <section className="mt-8 grid gap-3" aria-label="Programme du jour">
+      <p className="mt-6"><Link className="lien" href="/coach">Voir ma semaine et mon coach</Link></p>
+
+      <section className="mt-4 grid gap-3" aria-label="Programme du jour">
         {done && <p className="text-xl text-mousse">Tu as tout fait pour aujourd'hui.</p>}
         {programme.length ? programme.map(card)
           : <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}

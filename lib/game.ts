@@ -5,7 +5,7 @@ export type QuestStatus = "a_faire" | "en_attente" | "validee" | "refusee";
 export type Quest = {
   id: string; user_id: string; created_by: string | null; source: "programme" | "perso" | "ami";
   title: string; instruction: string | null; sets: number; target: number; unit: Unit;
-  xp: number; quest_date: string; status: QuestStatus;
+  xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null;
 };
 export type Profile = {
   id: string; username: string | null; level: Level; timezone: string; xp: number; onboarded_at: string | null;
@@ -36,6 +36,12 @@ export const UNITS: Record<Unit, string> = { reps: "répétitions", secondes: "s
 export function goal(q: Pick<Quest, "sets" | "target" | "unit">) {
   return q.sets > 1 ? `${q.sets} × ${q.target} ${UNITS[q.unit]}` : `${q.target} ${UNITS[q.unit]}`;
 }
+
+export type Program = {
+  id: string; starts_on: string; origin: "ia" | "type"; message: string | null; feeling: string | null;
+  program_items: { day: number; position: number; exercise_id: string; sets: number; target: number; rest_seconds: number; exercises: { name: string; unit: Unit } }[];
+};
+export const FEELINGS = [["facile", "Facile"], ["correct", "Correct"], ["dur", "Dur"]] as const;
 
 export const nf = new Intl.NumberFormat("fr-FR");
 

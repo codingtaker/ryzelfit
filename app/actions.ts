@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
+import { prepareWeek } from "@/lib/coach";
 import { safeNext } from "@/lib/game";
+import { getUserId } from "@/lib/player";
 
 export type Result = { error?: string; ok?: string };
 
@@ -144,6 +146,60 @@ export async function reviewVersusProof(id: string, accept: boolean, reaction: s
   const { error } = await supabase.rpc("review_versus_proof", { p_proof: id, p_accept: accept, p_reaction: reaction });
   if (error) return explain(error);
   revalidatePath("/", "layout");
+  return {};
+}
+
+/** Accord du joueur, puis première préparation si la semaine le permet encore. */
+export async function enableCoach(): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("set_coach", { p_on: true });
+  if (error) return explain(error);
+  return askCoach();
+}
+
+export async function disableCoach(): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("set_coach", { p_on: false });
+  if (error) return explain(error);
+  revalidatePath("/coach");
+  return { ok: "Le coach IA est coupé. Plus rien ne lui est envoyé." };
+}
+
+export async function askCoach(): Promise<Result> {
+  // L'identité vient de la session vérifiée, jamais du navigateur.
+  const id = await getUserId();
+  if (!id) redirect("/connexion");
+  const outcome = await prepareWeek(id);
+  revalidatePath("/", "layout");
+  switch (outcome) {
+    case "pret": return { ok: "Ta semaine est prête." };
+    case "rien": return { ok: "Cette semaine est déjà en place. Le coach prépare la suivante." };
+    case "secours": return { ok: "Le coach n'a pas rendu un programme valable. Tu gardes le programme de ton niveau cette semaine." };
+    case "indisponible": return { error: "Le coach ne répond pas pour le moment. Tu gardes le programme de ton niveau et tu peux réessayer plus tard." };
+  }
+}
+
+export async function rateWeek(program: string, feeling: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("rate_week", { p_program: program, p_feeling: feeling });
+  if (error) return explain(error);
+  revalidatePath("/coach");
+  return {};
+}
+
+export async function reportPain(exercise: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("report_pain", { p_exercise: exercise });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  redirect("/coach#douleurs");
+}
+
+export async function clearPain(exercise: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("clear_pain", { p_exercise: exercise });
+  if (error) return explain(error);
+  revalidatePath("/coach");
   return {};
 }
 
