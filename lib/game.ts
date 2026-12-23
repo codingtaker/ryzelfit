@@ -63,3 +63,26 @@ export const BADGES: { id: string; name: string; how: string; mark: string }[] =
   { id: "centurion", name: "Centurion", how: "Faire valider 100 quêtes", mark: "C" },
 ];
 export const days = (n: number) => `${n} jour${n > 1 ? "s" : ""}`;
+
+export type VersusMode = "brut" | "equitable";
+export type Versus = {
+  id: string; created_by: string; exercise_id: string; mode: VersusMode; days: number; stake: string | null;
+  status: "propose" | "en_cours" | "termine" | "refuse" | "annule"; winner_id: string | null;
+  created_at: string; ends_at: string | null;
+  exercises: { name: string; unit: Unit; instruction: string };
+  challenge_members: { user_id: string; goal: number; total: number; percent: number }[];
+};
+export const VERSUS_XP = 50;
+export const VERSUS_MODES: { id: VersusMode; name: string; hint: string }[] = [
+  { id: "equitable", name: "Équitable", hint: "Chacun vise l'objectif de son niveau. Le plus haut pourcentage gagne, 150 % au maximum." },
+  { id: "brut", name: "Brut", hint: "Le plus grand total gagne, sans tenir compte du niveau." },
+];
+export const VERSUS_DAYS = [1, 3, 7] as const;
+/** Même calcul que propose_versus() : une semaine laisse deux jours de repos. */
+export const versusGoal = (daily: number, duration: number) => daily * Math.min(duration, 5);
+export const percent = (n: number) => `${nf.format(Math.floor(n))} %`;
+
+export function endTime(iso: string, timeZone: string) {
+  return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone })
+    .format(new Date(iso));
+}

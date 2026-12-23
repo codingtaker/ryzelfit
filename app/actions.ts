@@ -104,6 +104,49 @@ export async function reviewProof(id: string, accept: boolean, reaction: string 
   return {};
 }
 
+export async function proposeVersus(_: Result, form: FormData): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("propose_versus", {
+    p_opponent: text(form, "opponent"), p_exercise: text(form, "exercise"), p_mode: text(form, "mode"),
+    p_days: Number(form.get("days")), p_stake: text(form, "stake"),
+  });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  redirect("/arene");
+}
+
+export async function answerVersus(id: string, accept: boolean): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("answer_versus", { p_challenge: id, p_accept: accept });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function cancelVersus(id: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("cancel_versus", { p_challenge: id });
+  if (error) return explain(error);
+  revalidatePath("/arene");
+  return {};
+}
+
+export async function submitVersusProof(input: { versus: string; path: string; reported: number }): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("submit_versus_proof", { p_challenge: input.versus, p_path: input.path, p_reported: input.reported });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function reviewVersusProof(id: string, accept: boolean, reaction: string | null): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("review_versus_proof", { p_proof: id, p_accept: accept, p_reaction: reaction });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function markBadgesSeen(): Promise<void> {
   const supabase = await supabaseServer();
   await supabase.rpc("mark_badges_seen");

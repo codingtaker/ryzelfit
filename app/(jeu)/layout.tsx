@@ -4,12 +4,16 @@ import { requirePlayer } from "@/lib/player";
 
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const { supabase, me } = await requirePlayer();
-  const { count } = await supabase.from("proofs").select("id", { count: "exact", head: true })
-    .eq("reviewer_id", me.id).eq("status", "en_attente");
+  const [proofs, versusProofs, invitations] = await Promise.all([
+    supabase.from("proofs").select("id", { count: "exact", head: true }).eq("reviewer_id", me.id).eq("status", "en_attente"),
+    supabase.from("challenge_proofs").select("id", { count: "exact", head: true }).eq("reviewer_id", me.id).eq("status", "en_attente"),
+    supabase.from("challenges").select("id", { count: "exact", head: true }).neq("created_by", me.id).eq("status", "propose")
+      .gt("created_at", new Date(Date.now() - 48 * 36e5).toISOString()),
+  ]);
   return (
     <>
       <main className="mx-auto max-w-lg px-5 pb-28 pt-6">{children}</main>
-      <Nav pending={count ?? 0} />
+      <Nav allies={proofs.count ?? 0} arena={(versusProofs.count ?? 0) + (invitations.count ?? 0)} />
       <RefreshOnFocus />
     </>
   );

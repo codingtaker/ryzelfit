@@ -24,17 +24,19 @@ export async function GET(request: Request) {
   const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
   const expired = `reviewed_at.lt.${ago(24)},created_at.lt.${ago(72)}`;
   let purged = 0;
-  for (;;) {
-    const { data: old, error: e1 } = await admin.from("proofs").select("id, path")
-      .is("purged_at", null).or(expired).limit(100);
-    if (e1) return Response.json({ error: e1.message, settled, purged }, { status: 500 });
-    if (!old.length) break;
-    const { error: e2 } = await admin.storage.from("preuves").remove(old.map((p) => p.path));
-    if (e2) return Response.json({ error: e2.message, settled, purged }, { status: 500 });
-    const { error: e3 } = await admin.from("proofs")
-      .update({ purged_at: new Date().toISOString() }).in("id", old.map((p) => p.id));
-    if (e3) return Response.json({ error: e3.message, settled, purged }, { status: 500 });
-    purged += old.length;
+  for (const table of ["proofs", "challenge_proofs"]) {
+    for (;;) {
+      const { data: old, error: e1 } = await admin.from(table).select("id, path")
+        .is("purged_at", null).or(expired).limit(100);
+      if (e1) return Response.json({ error: e1.message, settled, purged }, { status: 500 });
+      if (!old.length) break;
+      const { error: e2 } = await admin.storage.from("preuves").remove(old.map((p) => p.path));
+      if (e2) return Response.json({ error: e2.message, settled, purged }, { status: 500 });
+      const { error: e3 } = await admin.from(table)
+        .update({ purged_at: new Date().toISOString() }).in("id", old.map((p) => p.id));
+      if (e3) return Response.json({ error: e3.message, settled, purged }, { status: 500 });
+      purged += old.length;
+    }
   }
   return Response.json({ settled, purged });
 }

@@ -4,11 +4,11 @@ import { FlameStatus } from "@/components/flame-status";
 import { NewBadges } from "@/components/badges";
 import { RankSigil, XpWick } from "@/components/sigils";
 import { longDate, type Quest } from "@/lib/game";
-import { getFlames, getFriends, openDay, requirePlayer } from "@/lib/player";
+import { getFlames, getFriends, openDay, refreshVersus, requirePlayer } from "@/lib/player";
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
-  const day = await openDay();
+  const [day] = await Promise.all([openDay(), refreshVersus()]);
   await supabase.rpc("claim_badges");
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
   const [friends, { data, error }, { data: fresh }, flames, { data: badges }] = await Promise.all([

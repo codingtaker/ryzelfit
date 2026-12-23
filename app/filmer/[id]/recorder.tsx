@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { submitProof } from "@/app/actions";
+import { submitProof, submitVersusProof } from "@/app/actions";
 import { Message } from "@/components/ui";
 import { UNITS, type Unit } from "@/lib/game";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -13,12 +13,18 @@ const COUNTDOWN = 5;
 const FORMATS = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp8", "video/webm"];
 
 type Props = {
-  userId: string; questId: string; title: string; goal: string; unit: Unit; total: number; gesture: string;
-  friends: { id: string; name: string }[];
-};
+  userId: string; targetId: string; title: string; goal: string; unit: Unit; gesture: string;
+} & (
+  | { kind: "quete"; total: number; friends: { id: string; name: string }[] }
+  // En versus, l'adversaire juge et le total n'est pas prérempli : chacun annonce ce qu'il a fait.
+  | { kind: "versus" }
+);
 type Phase = "camera" | "decompte" | "film" | "relecture";
 
-export function Recorder({ userId, questId, title, goal, unit, total, gesture, friends }: Props) {
+export function Recorder(props: Props) {
+  const { userId, targetId, title, goal, unit, gesture } = props;
+  const friends = props.kind === "quete" ? props.friends : [];
+  const home = props.kind === "quete" ? "/" : "/arene";
   const router = useRouter();
   const live = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -29,8 +35,8 @@ export function Recorder({ userId, questId, title, goal, unit, total, gesture, f
   const [ready, setReady] = useState(false);
   const [left, setLeft] = useState(0);
   const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null);
-  const [reported, setReported] = useState(String(total));
-  const [reviewer, setReviewer] = useState(friends[0].id);
+  const [reported, setReported] = useState(props.kind === "quete" ? String(props.total) : "");
+  const [reviewer, setReviewer] = useState(friends[0]?.id ?? "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -101,13 +107,16 @@ export function Recorder({ userId, questId, title, goal, unit, total, gesture, f
     setError(undefined);
     try {
       if (!uploaded.current) {
-        const path = `${userId}/${questId}/${crypto.randomUUID()}.${clip.blob.type === "video/mp4" ? "mp4" : "webm"}`;
+        const path = `${userId}/${targetId}/${crypto.randomUUID()}.${clip.blob.type === "video/mp4" ? "mp4" : "webm"}`;
         const { error } = await supabaseBrowser().storage.from("preuves").upload(path, clip.blob, { contentType: clip.blob.type });
         if (error) throw error;
         uploaded.current = path;
       }
-      const result = await submitProof({ quest: questId, path: uploaded.current, reported: count, reviewer });
-      if (!result.error) return router.push("/");
+      const proof = { path: uploaded.current, reported: count };
+      const result = props.kind === "quete"
+        ? await submitProof({ ...proof, quest: targetId, reviewer })
+        : await submitVersusProof({ ...proof, versus: targetId });
+      if (!result.error) return router.push(home);
       setError(result.error);
     } catch {
       setError("L'envoi a été coupé. Ta vidéo est toujours là : réessaie quand le réseau revient.");
@@ -123,11 +132,11 @@ export function Recorder({ userId, questId, title, goal, unit, total, gesture, f
         <label className="grid gap-2"><span className="font-bold">Total fait, en {UNITS[unit]}</span>
           <input className="champ" type="number" inputMode="numeric" min={1} max={10000} value={reported} onChange={(e) => setReported(e.target.value)} />
         </label>
-        <label className="grid gap-2"><span className="font-bold">Qui valide ?</span>
+        {props.kind === "quete" ? <label className="grid gap-2"><span className="font-bold">Qui valide ?</span>
           <select className="champ" value={reviewer} onChange={(e) => setReviewer(e.target.value)}>
             {friends.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select>
-        </label>
+        </label> : <p className="text-cendre">Compte seulement ce que tu ajoutes avec cette vidéo. Ton adversaire la jugera.</p>}
         <Message result={{ error }} />
         <button className="btn btn-braise" onClick={send} disabled={sending}>{sending ? "Envoi de la vidéo…" : "Envoyer la preuve"}</button>
         <button className="btn btn-pierre" disabled={sending} onClick={() => { setError(undefined); setPhase("camera"); setClip(null); }}>Refaire la vidéo</button>
@@ -140,7 +149,7 @@ export function Recorder({ userId, questId, title, goal, unit, total, gesture, f
       <video ref={live} autoPlay muted playsInline className={`absolute inset-0 h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
       <header className="relative flex items-start justify-between gap-4 bg-nuit/85 p-4">
         <div><h1 className="text-2xl">{title}</h1><p>{goal}</p></div>
-        <Link className="lien" href="/">Quitter</Link>
+        <Link className="lien" href={home}>Quitter</Link>
       </header>
       <div className="relative grid grow place-items-center p-6 text-center">
         {phase === "decompte" && <p aria-live="assertive" className="font-titre text-[10rem] leading-none text-os [text-shadow:0_2px_24px_#000]">{left}</p>}
