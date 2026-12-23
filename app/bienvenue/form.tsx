@@ -56,7 +56,7 @@ export function OnboardingForm({ next, profile, fitness }: Props) {
       </label>
       <label className="grid gap-2"><span className="font-bold">Une gêne ou une blessure ? (facultatif)</span>
         <textarea className="champ" name="discomfort" rows={2} maxLength={300} defaultValue={fitness?.discomfort ?? ""} />
-        <span className="text-base text-cendre">Toi seul peux lire cette réponse. En cas de douleur, arrête l'exercice et demande un avis médical.</span>
+        <span className="text-base text-cendre">Aucun autre joueur ne voit cette réponse. Elle est transmise au coach IA seulement si tu l'actives. En cas de douleur, arrête l'exercice et demande un avis médical.</span>
       </label>
       <Message result={result} />
       <button className="btn btn-braise" disabled={pending}>{pending ? "Un instant…" : fitness ? "Enregistrer" : "Commencer l'aventure"}</button>

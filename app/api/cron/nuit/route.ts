@@ -1,6 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
+import { prepareNight } from "@/lib/coach";
 import { SUPABASE_URL } from "@/lib/env";
+
+export const maxDuration = 60;
 
 const HOUR = 36e5;
 
@@ -14,6 +17,7 @@ function authorized(request: Request) {
 
 // Chaque nuit : valide les preuves sans réponse, puis efface les vidéos jugées depuis 24 h
 // (ou vieilles de 3 jours). C'est ce qui garde le stockage dans l'offre gratuite.
+// Enfin, le coach IA prépare les semaines qui commencent.
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response("Accès refusé", { status: 401 });
   const admin = createClient(SUPABASE_URL, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
@@ -38,5 +42,5 @@ export async function GET(request: Request) {
       purged += old.length;
     }
   }
-  return Response.json({ settled, purged });
+  return Response.json({ settled, purged, coach: await prepareNight() });
 }

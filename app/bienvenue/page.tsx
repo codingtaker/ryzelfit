@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
   return (
     <main className="mx-auto max-w-lg px-6 py-10">
       <h1 className="text-4xl">{fitness ? "Ta fiche" : "Crée ton personnage"}</h1>
-      <p className="mt-3 text-cendre">Ton niveau fixe tes premières quêtes. Tu pourras le changer dans ton profil.</p>
+      <p className="mt-3 text-cendre">Ton niveau fixe tes quêtes à venir. Le reste de ta fiche compte à partir de ta prochaine semaine de programme.</p>
       <OnboardingForm next={safeNext((await searchParams).next)} profile={profile} fitness={fitness} />
     </main>
   );

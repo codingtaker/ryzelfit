@@ -62,6 +62,7 @@ export default async function Page() {
         )}
       </section>
       <div className="mt-8 grid gap-3">
+        <Link className="btn btn-pierre" href="/coach">Mon coach</Link>
         <Link className="btn btn-pierre" href="/bienvenue?next=/profil">Modifier ma fiche</Link>
         <form action={signOut} className="grid"><button className="btn btn-pierre">Se déconnecter</button></form>
       </div>
