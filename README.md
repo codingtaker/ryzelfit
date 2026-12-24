@@ -34,9 +34,12 @@ L'envoi d'e-mails intégré à Supabase est très limité. Avant d'ouvrir à d'a
 
 ### Vérifications et déploiement automatiques
 
-`.github/workflows/ci.yml` lance le build, les types et les tests des règles SQL (`npm test`) à chaque pull request. Sur `main`, si tout est au vert, il installe les nouvelles migrations puis publie sur Vercel. Le déploiement Git de Vercel est coupé dans `vercel.json`, pour ne jamais publier avant les migrations.
+`.github/workflows/ci.yml` lance le build, les types et les tests des règles SQL (`npm test`) à chaque pull request. **Pour l'instant, c'est Vercel qui publie `main`**, sans attendre ces vérifications. Avant chaque fusion :
 
-À créer dans GitHub, **Settings > Secrets and variables > Actions** :
+1. Lance `npm run build`, `npm run typecheck` et `npm test`.
+2. Installe les nouvelles migrations : `npx supabase db push --remote`.
+
+Le job `deploiement` peut prendre le relais : si tout est au vert, il installe les migrations puis publie. Pour l'activer, ajoute `"git": { "deploymentEnabled": false }` dans `vercel.json`, afin de ne pas publier deux fois. Puis, à créer dans GitHub, **Settings > Secrets and variables > Actions** :
 
 | Nom | Type | Où le trouver |
 | --- | --- | --- |
@@ -44,8 +47,7 @@ L'envoi d'e-mails intégré à Supabase est très limité. Avant d'ouvrir à d'a
 | `VERCEL_TOKEN` | Secret | Vercel, Account Settings > Tokens |
 | `VERCEL_ORG_ID` | Variable | `.vercel/project.json`, après `npx vercel link` |
 | `VERCEL_PROJECT_ID` | Variable | `.vercel/project.json`, après `npx vercel link` |
-
-Sans `VERCEL_PROJECT_ID`, le déploiement est ignoré.
+| `DEPLOIEMENT_PIPELINE` | Variable | Valeur `oui`. Sans elle, le job est ignoré |
 
 ## Coach IA
 

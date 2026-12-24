@@ -49,8 +49,10 @@ jobs:
   deploiement:
     name: Base puis Vercel
     needs: [application, regles]
-    # Ignoré tant que la variable VERCEL_PROJECT_ID n'est pas créée dans GitHub.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.VERCEL_PROJECT_ID != ''
+    # En pause : Vercel publie main lui-même. Pour rendre la main à ce job, coupe
+    # d'abord le déploiement Git dans vercel.json, puis crée la variable GitHub
+    # DEPLOIEMENT_PIPELINE avec la valeur « oui ». Sinon, tout serait publié deux fois.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOIEMENT_PIPELINE == 'oui'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: production
