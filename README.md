@@ -1,5 +1,7 @@
 # RYZELFit
 
+[![CI/CD](https://github.com/codingtaker/ryzelfit/actions/workflows/ci.yml/badge.svg)](https://github.com/codingtaker/ryzelfit/actions/workflows/ci.yml)
+
 Application web installable (PWA) de défis de sport entre amis : quêtes du jour, coach IA, preuve vidéo, validation par un ami, versus, XP et rangs.
 
 Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
