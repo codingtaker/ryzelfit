@@ -65,6 +65,7 @@ export const BADGES: { id: string; name: string; how: string; mark: string }[] =
   { id: "duo_7", name: "Frères d'armes", how: "Tenir une flamme de duo de 7 jours", mark: "2" },
   { id: "leve_tot", name: "Lève-tôt", how: "Envoyer une preuve entre 4 h et 7 h", mark: "V" },
   { id: "juge_10", name: "Juge", how: "Juger 10 preuves d'alliés", mark: "X" },
+  { id: "boss_5", name: "Tueur de boss", how: "Vaincre cinq boss en raid", mark: "B" },
   { id: "phenix", name: "Phénix", how: "Revenir après une semaine d'arrêt", mark: "R" },
   { id: "centurion", name: "Centurion", how: "Faire valider 100 quêtes", mark: "C" },
 ];
@@ -96,3 +97,17 @@ export function endTime(iso: string, timeZone: string) {
 export type NotificationSettings = {
   quests: boolean; proofs: boolean; flame: boolean; versus: boolean; quiet_start: number; quiet_end: number;
 };
+
+export type Boss = { id: string; name: string; factor: number };
+export type Raid = {
+  id: string; created_by: string | null; days: number; status: "recrute" | "en_cours" | "gagne" | "perdu" | "annule";
+  hp: number | null; damage: number; ends_at: string | null; raid_bosses: Boss;
+  raid_members: { user_id: string; username: string; answer: "invite" | "accepte" | "refuse"; daily: number; damage: number }[];
+};
+export const RAID_FIELDS = "id, created_by, days, status, hp, damage, ends_at, raid_bosses(id, name, factor), raid_members(user_id, username, answer, daily, damage)";
+export const RAID_XP = 100;
+export const RAID_DAYS = [3, 5, 7] as const;
+export const RAID_RULE = "Une répétition retire un point, deux secondes tenues aussi, une minute en retire deux.";
+/** Même calcul que private.start_raid(). */
+export const raidHp = (daily: number[], duration: number, factor: number) =>
+  Math.round(daily.reduce((a, b) => a + b, 0) * (duration === 7 ? 5 : duration === 5 ? 4 : 3) * factor);

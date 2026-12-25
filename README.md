@@ -2,7 +2,7 @@
 
 [![CI/CD](https://github.com/codingtaker/ryzelfit/actions/workflows/ci.yml/badge.svg)](https://github.com/codingtaker/ryzelfit/actions/workflows/ci.yml)
 
-Application web installable (PWA) de défis de sport entre amis : quêtes du jour, coach IA, preuve vidéo, validation par un ami, versus, XP et rangs.
+Application web installable (PWA) de défis de sport entre amis : quêtes du jour, coach IA, preuve vidéo, validation par un ami, versus, raids, XP et rangs.
 
 Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 
@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les six fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les sept fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -47,6 +47,10 @@ L'envoi d'e-mails intégré à Supabase est très limité. Avant d'ouvrir à d'a
 
 Sans `VERCEL_PROJECT_ID`, le déploiement est ignoré.
 
+## Raids
+
+De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuve validée, quête ou versus, lui retire des points de vie. Points par jour et par niveau : table `raid_levels`. Difficulté des boss : table `raid_bosses`, colonne `factor`.
+
 ## Coach IA
 
 Le coach compose une semaine de quêtes avec [Rodium AI](https://www.rodiumai.io/docs), service prépayé. Pour l'activer, remplis `RODIUM_API_KEY` et `SUPABASE_SECRET_KEY`. `RODIUM_MODEL` change de modèle ; il doit accepter les réponses JSON.
@@ -74,7 +78,7 @@ Sur iPhone, il faut iOS 16.4 et l'application installée sur l'écran d'accueil.
 | `tests` | Tests des règles, sur une base Postgres en mémoire |
 | `app/actions.ts` | Actions du joueur, appelées par les écrans |
 | `app/(jeu)` | Quêtes, création, alliés, profil |
-| `app/(jeu)/arene` | Versus : défis, scores, preuves à juger |
+| `app/(jeu)/arene` | Versus (défis, scores, preuves à juger) et raids (équipe, boss) |
 | `app/(jeu)/coach` | Semaine en cours, coach IA, douleurs signalées |
 | `lib/coach.ts` | Appel à Rodium AI et consignes données au coach |
 | `lib/push.ts`, `public/sw.js` | Textes et envoi des notifications, affichage sur l'appareil |

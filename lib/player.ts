@@ -48,6 +48,13 @@ export const getFlames = cache(async () => {
   return new Map((data as Flames[]).map((f) => [f.user_id, f]));
 });
 
+/** Règle les raids finis ou restés sans réponse. */
+export const refreshRaids = cache(async () => {
+  const { supabase } = await requirePlayer();
+  const { error } = await supabase.rpc("refresh_raids");
+  if (error) console.error(error);
+});
+
 /** Clôt les versus finis avant de lire les scores et l'XP. */
 export const refreshVersus = cache(async () => {
   const { supabase } = await requirePlayer();

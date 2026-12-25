@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ProofReview } from "@/components/proof-review";
-import { VersusAnswer, VersusCancel } from "@/components/versus-actions";
+import { RaidDeadline, RaidScore } from "@/components/raid";
+import { RaidOwner, VersusAnswer, VersusCancel } from "@/components/versus-actions";
 import { VersusScore } from "@/components/versus-score";
-import { days, endTime, UNITS, VERSUS_MODES, VERSUS_XP, type Versus } from "@/lib/game";
-import { getFriends, openDay, refreshVersus, requirePlayer } from "@/lib/player";
+import { days, endTime, RAID_FIELDS, RAID_RULE, RAID_XP, UNITS, VERSUS_MODES, VERSUS_XP, type Raid, type Versus } from "@/lib/game";
+import { getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 
 type Proof = { id: string; challenge_id: string; user_id: string; path: string; reported: number; gesture: string };
 const FIELDS = "*, exercises(name, unit, instruction), challenge_members(user_id, goal, total, percent)";
@@ -11,19 +12,31 @@ const FIELDS = "*, exercises(name, unit, instruction), challenge_members(user_id
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   await Promise.all([refreshVersus(), openDay()]);
-  const [friends, { data: open, error }, { data: past, error: e2 }, { data: pending, error: e3 }] = await Promise.all([
+  // Après les verdicts automatiques ci-dessus, qui peuvent achever un boss.
+  await refreshRaids();
+  const [friends, { data: open, error }, { data: past, error: e2 }, { data: pending, error: e3 }, { data: raids, error: e4 }] = await Promise.all([
     getFriends(),
     supabase.from("challenges").select(FIELDS).in("status", ["propose", "en_cours"]).order("created_at").returns<Versus[]>(),
     supabase.from("challenges").select(FIELDS).eq("status", "termine").order("ends_at", { ascending: false }).limit(5).returns<Versus[]>(),
     supabase.from("challenge_proofs").select("id, challenge_id, user_id, path, reported, gesture")
       .eq("status", "en_attente").order("created_at").returns<Proof[]>(),
+    supabase.from("raids").select(RAID_FIELDS).neq("status", "annule").order("created_at", { ascending: false }).limit(10).returns<Raid[]>(),
   ]);
-  const failed = error ?? e2 ?? e3;
-  if (failed || !open || !past || !pending) throw new Error(failed?.message ?? "Arène illisible");
+  const failed = error ?? e2 ?? e3 ?? e4;
+  if (failed || !open || !past || !pending || !raids) throw new Error(failed?.message ?? "Arène illisible");
 
   const toJudge = pending.filter((p) => p.user_id !== me.id);
   const { data: urls } = toJudge.length
     ? await supabase.storage.from("preuves").createSignedUrls(toJudge.map((p) => p.path), 3600) : { data: [] };
+
+  const inTeam = (r: Raid, answer: string) => r.raid_members.some((m) => m.user_id === me.id && m.answer === answer);
+  const calls = raids.filter((r) => r.status === "recrute" && inTeam(r, "invite"));
+  const joined = raids.filter((r) => inTeam(r, "accepte"));
+  const gathering = joined.find((r) => r.status === "recrute");
+  const raid = joined.find((r) => r.status === "en_cours");
+  const pastRaids = joined.filter((r) => r.status === "gagne" || r.status === "perdu").slice(0, 3);
+  const chief = (r: Raid) => r.raid_members.find((m) => m.user_id === r.created_by)?.username ?? "Un ancien allié";
+  const ANSWERS = { invite: "n'a pas répondu", accepte: "est prêt", refuse: "a refusé" };
 
   const nameOf = (id?: string) => friends.find((f) => f.id === id)?.username ?? "Un ancien allié";
   const rivalOf = (v: Versus) => v.challenge_members.find((m) => m.user_id !== me.id);
@@ -40,14 +53,55 @@ export default async function Page() {
   return (
     <>
       <h1 className="text-4xl">L'arène</h1>
-      <p className="mt-2 text-cendre">Un exercice, un adversaire, un vainqueur. La victoire rapporte {VERSUS_XP} XP.</p>
+      <p className="mt-2 text-cendre">Seul contre un allié en versus, {VERSUS_XP} XP. Ensemble contre un boss en raid, {RAID_XP} XP chacun.</p>
       {friends.length
-        ? <Link className="btn btn-braise mt-5 w-full" href="/arene/nouveau">Lancer un versus</Link>
+        ? <div className="mt-5 grid grid-cols-2 gap-3">
+            <Link className={`btn btn-braise ${raid || gathering ? "col-span-2" : ""}`} href="/arene/nouveau">Lancer un versus</Link>
+            {!raid && !gathering && <Link className="btn btn-pierre" href="/arene/raid">Lancer un raid</Link>}
+          </div>
         : <section className="mt-8 border-l-4 border-braise pl-4">
             <h2 className="text-2xl">Il te manque un adversaire</h2>
             <p className="my-2">Invite un ami pour pouvoir le défier.</p>
             <Link className="btn btn-braise mt-1" href="/allies">Inviter un ami</Link>
           </section>}
+
+      {calls.length > 0 && (
+        <section className="mt-8 grid gap-3">
+          <h2 className="text-2xl">Appels en raid</h2>
+          {calls.map((r) => (
+            <article key={r.id} className="contrat grid gap-2 p-5">
+              <h3 className="break-words text-2xl">{chief(r)} t'appelle contre {r.raid_bosses.name.replace(/^Le /, "le ").replace(/^L'/, "l'")}</h3>
+              <p>{days(r.days)}, {r.raid_members.length} joueurs. {RAID_XP} XP chacun si le boss tombe à temps.</p>
+              <p className="text-cendre">Tes quêtes et versus validés le frappent. {RAID_RULE}</p>
+              <VersusAnswer id={r.id} raid />
+            </article>
+          ))}
+        </section>
+      )}
+
+      {(raid || gathering) && (
+        <section className="mt-8 grid gap-3">
+          <h2 className="text-2xl">{raid ? "Raid en cours" : "Ton équipe se forme"}</h2>
+          {raid && (
+            <article className="contrat grid gap-3 p-5">
+              <div><h3 className="text-2xl">{raid.raid_bosses.name}</h3><RaidDeadline raid={raid} timezone={me.timezone} /></div>
+              <RaidScore raid={raid} me={me.id} />
+              <p className="text-cendre">{RAID_RULE} Au plus {3 * raid.raid_members.find((m) => m.user_id === me.id)!.daily} points par jour pour toi.</p>
+              <Link className="btn btn-braise" href="/">Voir mes quêtes</Link>
+            </article>
+          )}
+          {gathering && (
+            <article className="contrat grid gap-2 p-5">
+              <h3 className="text-2xl">{gathering.raid_bosses.name}</h3>
+              <p>{days(gathering.days)}. Départ quand tout le monde a répondu, ou après 48 heures.</p>
+              <ul className="text-cendre">
+                {gathering.raid_members.filter((m) => m.user_id !== me.id).map((m) => <li key={m.user_id} className="break-words">{m.username} {ANSWERS[m.answer]}</li>)}
+              </ul>
+              {gathering.created_by === me.id && <RaidOwner id={gathering.id} ready={gathering.raid_members.filter((m) => m.answer === "accepte").length > 1} />}
+            </article>
+          )}
+        </section>
+      )}
 
       {received.length > 0 && (
         <section className="mt-8 grid gap-3">
@@ -107,6 +161,24 @@ export default async function Page() {
               <VersusCancel id={v.id} />
             </article>
           ))}
+        </section>
+      )}
+
+      {pastRaids.length > 0 && (
+        <section className="mt-8 grid gap-3">
+          <h2 className="text-2xl">Derniers raids</h2>
+          {pastRaids.map((r) => {
+            const struck = r.raid_members.some((m) => m.user_id === me.id && m.damage > 0);
+            return (
+              <article key={r.id} className="contrat grid gap-3 p-5">
+                <div>
+                  <h3 className={`text-2xl ${r.status === "gagne" ? "text-mousse" : ""}`}>{r.status === "perdu" ? "Le boss a tenu" : struck ? `Boss vaincu, +${RAID_XP} XP` : "Boss vaincu sans toi"}</h3>
+                  <p className="text-cendre">{r.raid_bosses.name}, {days(r.days)}</p>
+                </div>
+                <RaidScore raid={r} me={me.id} />
+              </article>
+            );
+          })}
         </section>
       )}
 

@@ -99,7 +99,7 @@ const TOPICS: [keyof NotificationSettings, string, string][] = [
   ["quests", "Quêtes prêtes", "Le matin, les jours d'entraînement"],
   ["proofs", "Preuves à valider", "Quand un allié attend ton verdict"],
   ["flame", "Flamme en danger", "Dès 19 h, si tu n'as rien fait"],
-  ["versus", "Défis reçus", "Quand un allié te lance un versus"],
+  ["versus", "Défis reçus", "Quand un allié te lance un versus ou t'appelle en raid"],
 ];
 const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 

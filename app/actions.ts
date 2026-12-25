@@ -156,6 +156,27 @@ export async function reviewVersusProof(id: string, accept: boolean, reaction: s
   return {};
 }
 
+export async function createRaid(_: Result, form: FormData): Promise<Result> {
+  const allies = form.getAll("allies").map(String);
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("create_raid", { p_allies: allies, p_boss: text(form, "boss"), p_days: Number(form.get("days")) });
+  if (error) return explain(error);
+  after(() => sendNotifications(allies));
+  revalidatePath("/", "layout");
+  redirect("/arene");
+}
+
+async function raidAction(name: "answer_raid" | "launch_raid" | "cancel_raid", args: Record<string, unknown>): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc(name, args);
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+export const answerRaid = async (id: string, accept: boolean) => raidAction("answer_raid", { p_raid: id, p_accept: accept });
+export const launchRaid = async (id: string) => raidAction("launch_raid", { p_raid: id });
+export const cancelRaid = async (id: string) => raidAction("cancel_raid", { p_raid: id });
+
 /** Accord du joueur, puis première préparation si la semaine le permet encore. */
 export async function enableCoach(): Promise<Result> {
   const supabase = await supabaseServer();

@@ -9,7 +9,7 @@ const HOUR = 3600;
 type Claim = { message: string; player: string } & (
   | { topic: "quetes"; details: { nombre: number } }
   | { topic: "preuve"; details: { de: string[]; nombre: number; versus: boolean } }
-  | { topic: "defi"; details: { de: string[]; nombre: number } }
+  | { topic: "defi"; details: { de: string[]; nombre: number; raid?: boolean } }
   | { topic: "flamme"; details: { jours: number; joker: boolean } }
 );
 type Device = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
@@ -38,9 +38,9 @@ function write(claim: Claim): { push: Push; ttl: number } {
         url: versus ? "/arene" : "/allies", tag: "preuve" } };
     }
     case "defi": {
-      const { de, nombre: n } = claim.details;
+      const { de, nombre: n, raid } = claim.details;
       return { ttl: 24 * HOUR, push: {
-        title: n > 1 ? `${n} défis t'attendent` : `${de[0]} te défie`, body: n > 1 ? `De ${names(de)}. Réponds dans l'Arène.` : "Tu as 48 heures pour répondre.",
+        title: n > 1 ? `${n} défis t'attendent` : `${de[0]} ${raid ? "t'appelle en raid" : "te défie"}`, body: n > 1 ? `De ${names(de)}. Réponds dans l'Arène.` : "Tu as 48 heures pour répondre.",
         url: "/arene", tag: "defi" } };
     }
     case "flamme": {
