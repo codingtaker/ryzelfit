@@ -3,12 +3,13 @@ export type Unit = "reps" | "secondes" | "minutes";
 export type QuestStatus = "a_faire" | "en_attente" | "validee" | "refusee";
 
 export type Quest = {
-  id: string; user_id: string; created_by: string | null; source: "programme" | "perso" | "ami";
+  id: string; user_id: string; created_by: string | null; source: "programme" | "perso" | "ami" | "surprise" | "retour";
   title: string; instruction: string | null; sets: number; target: number; unit: Unit;
-  xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null;
+  xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null; expires_at: string | null;
 };
+export type Reward = { id: string; kind: "titre" | "cadre"; name: string };
 export type Profile = {
-  id: string; username: string | null; level: Level; timezone: string; xp: number; onboarded_at: string | null; avatar: string;
+  id: string; username: string | null; level: Level; timezone: string; xp: number; onboarded_at: string | null; avatar: string; title: string | null; frame: string | null;
 };
 
 /** Mêmes listes que la contrainte de profiles.avatar. */
@@ -77,6 +78,7 @@ export const BADGES: { id: string; name: string; how: string; mark: string }[] =
   { id: "juge_10", name: "Juge", how: "Juger 10 preuves d'alliés", mark: "X" },
   { id: "boss_5", name: "Tueur de boss", how: "Vaincre cinq boss en raid", mark: "B" },
   { id: "phenix", name: "Phénix", how: "Revenir après une semaine d'arrêt", mark: "R" },
+  { id: "tresor", name: "Chasse au trésor", how: "Ouvrir un coffre de la semaine", mark: "T" },
   { id: "centurion", name: "Centurion", how: "Faire valider 100 quêtes", mark: "C" },
 ];
 export const days = (n: number) => `${n} jour${n > 1 ? "s" : ""}`;
@@ -105,7 +107,7 @@ export function endTime(iso: string, timeZone: string) {
 }
 
 export type NotificationSettings = {
-  quests: boolean; proofs: boolean; flame: boolean; versus: boolean; quiet_start: number; quiet_end: number;
+  quests: boolean; proofs: boolean; flame: boolean; versus: boolean; nudges: boolean; quiet_start: number; quiet_end: number;
 };
 
 export type Boss = { id: string; name: string; factor: number };

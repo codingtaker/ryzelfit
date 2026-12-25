@@ -6,7 +6,7 @@ import { after } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { prepareWeek } from "@/lib/coach";
-import { safeNext, type NotificationSettings } from "@/lib/game";
+import { safeNext, type NotificationSettings, type Reward } from "@/lib/game";
 import { getUserId } from "@/lib/player";
 import { pushConfigured, sendNotifications, welcome } from "@/lib/push";
 import { eraseFolder, eraseVideos, eraseWithdrawn } from "@/lib/videos";
@@ -234,6 +234,32 @@ export async function clearPain(exercise: string): Promise<Result> {
   return {};
 }
 
+export async function nudgeFriend(id: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("nudge_friend", { p_friend: id });
+  if (error) return explain(error);
+  after(() => sendNotifications([id]));
+  revalidatePath("/allies");
+  return { ok: "Coup de coude envoyé." };
+}
+
+export async function openChest(): Promise<Result & { reward?: Reward }> {
+  const supabase = await supabaseServer();
+  const { data: id, error } = await supabase.rpc("open_chest");
+  if (error) return explain(error);
+  const { data: reward } = id ? await supabase.from("rewards").select("id, kind, name").eq("id", id).single<Reward>() : { data: null };
+  revalidatePath("/", "layout");
+  return reward ? { reward } : {};
+}
+
+export async function wearRewards(title: string | null, frame: string | null): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("wear_rewards", { p_title: title, p_frame: frame });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return { ok: "C'est en place. Tes alliés le voient aussi." };
+}
+
 export async function setAvatar(avatar: string): Promise<Result> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("set_avatar", { p_avatar: avatar });
@@ -273,7 +299,7 @@ export async function removePush(endpoint: string): Promise<Result> {
 export async function saveNotificationSettings(s: NotificationSettings): Promise<Result> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("save_notification_settings", {
-    p_quests: s.quests, p_proofs: s.proofs, p_flame: s.flame, p_versus: s.versus, p_quiet_start: s.quiet_start, p_quiet_end: s.quiet_end,
+    p_quests: s.quests, p_proofs: s.proofs, p_flame: s.flame, p_versus: s.versus, p_quiet_start: s.quiet_start, p_quiet_end: s.quiet_end, p_nudges: s.nudges,
   });
   if (error) return explain(error);
   revalidatePath("/notifications");

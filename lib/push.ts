@@ -9,6 +9,8 @@ type Claim = { message: string; player: string } & (
   | { topic: "quetes"; details: { nombre: number } }
   | { topic: "preuve"; details: { de: string[]; nombre: number; versus: boolean } }
   | { topic: "defi"; details: { de: string[]; nombre: number; raid?: boolean } }
+  | { topic: "surprise"; details: { titre: string; xp: number; minutes: number } }
+  | { topic: "coup"; details: { de: string[] } }
   | { topic: "flamme"; details: { jours: number; joker: boolean } }
 );
 type Device = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
@@ -39,6 +41,14 @@ function write(claim: Claim): { push: Push; ttl: number } {
       return { ttl: 24 * HOUR, push: {
         title: n > 1 ? `${n} défis t'attendent` : `${de[0]} ${raid ? "t'appelle en raid" : "te défie"}`, body: n > 1 ? `De ${names(de)}. Réponds dans l'Arène.` : "Tu as 48 heures pour répondre.",
         url: "/arene", tag: "defi" } };
+    }
+    case "surprise": {
+      const { titre, xp, minutes } = claim.details;
+      return { ttl: minutes * 60, push: { title: "Quête surprise !", body: `${titre}, une seule série, ${xp} XP. Elle se referme dans ${minutes >= 105 ? "deux heures" : `${minutes} minutes`}.`, url: "/", tag: "surprise" } };
+    }
+    case "coup": {
+      const { de } = claim.details;
+      return { ttl: 6 * HOUR, push: { title: `${names(de)} ${de.length > 1 ? "te donnent" : "te donne"} un coup de coude`, body: "Une seule quête suffit pour répondre.", url: "/", tag: "coup" } };
     }
     case "flamme": {
       const { jours, joker } = claim.details;

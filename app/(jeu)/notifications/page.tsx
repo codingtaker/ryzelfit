@@ -3,13 +3,13 @@ import type { NotificationSettings } from "@/lib/game";
 import { requirePlayer } from "@/lib/player";
 import { pushConfigured, pushKey } from "@/lib/push";
 
-const DEFAULTS: NotificationSettings = { quests: true, proofs: true, flame: true, versus: true, quiet_start: 22, quiet_end: 7 };
+const DEFAULTS: NotificationSettings = { quests: true, proofs: true, flame: true, versus: true, nudges: true, quiet_start: 22, quiet_end: 7 };
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const [devices, settings] = await Promise.all([
     supabase.from("push_subscriptions").select("endpoint").eq("user_id", me.id),
-    supabase.from("notification_settings").select("quests, proofs, flame, versus, quiet_start, quiet_end").eq("user_id", me.id).maybeSingle<NotificationSettings>(),
+    supabase.from("notification_settings").select("quests, proofs, flame, versus, nudges, quiet_start, quiet_end").eq("user_id", me.id).maybeSingle<NotificationSettings>(),
   ]);
   for (const { error } of [devices, settings]) if (error) throw new Error(error.message);
   return (

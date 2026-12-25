@@ -4,7 +4,8 @@ import { DeleteQuest } from "./delete-quest";
 import { PainButton } from "./coach-actions";
 import { Seal } from "./sigils";
 
-export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: boolean; from?: string }) {
+export function QuestCard({ quest: q, canFilm, from, note }: { quest: Quest; canFilm: boolean; from?: string; note?: string }) {
+  const own = q.source === "perso" || q.source === "ami";
   return (
     <article className="contrat p-4 pl-5">
       <div className="flex items-start justify-between gap-3">
@@ -12,6 +13,7 @@ export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: 
           <h3 className="break-words text-2xl">{q.title}</h3>
           <p className="mt-1 text-xl">{goal(q)} <span className="ml-2 whitespace-nowrap font-bold text-laiton">+{q.xp} XP</span></p>
           {q.sets > 1 && !!q.rest_seconds && <p className="text-cendre">Repos entre les séries : {q.rest_seconds} s</p>}
+          {note && <p className="font-bold text-laiton">{note}</p>}
           {from && <p className="text-cendre">Envoyée par {from}</p>}
         </div>
         <Seal status={q.status} />
@@ -19,10 +21,10 @@ export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: 
       {q.status === "refusee" && <p className="mt-2 text-sang">{canFilm ? "Preuve refusée. Il te reste un essai." : "Plus d'essai possible pour cette quête."}</p>}
       {q.status === "en_attente" && <p className="mt-2 text-cendre">Ton ami a 24 heures pour regarder ta vidéo.</p>}
       {q.instruction && canFilm && <p className="mt-2 text-cendre">{q.instruction}</p>}
-      {(canFilm || (q.source !== "programme" && q.status === "a_faire")) && (
+      {(canFilm || (own && q.status === "a_faire")) && (
         <div className="mt-4 flex items-center gap-4">
           {canFilm && <Link className="btn btn-braise grow" href={`/filmer/${q.id}`}>Me filmer</Link>}
-          {q.source !== "programme" && q.status === "a_faire" && <DeleteQuest id={q.id} />}
+          {own && q.status === "a_faire" && <DeleteQuest id={q.id} />}
         </div>
       )}
       {q.source === "programme" && q.status === "a_faire" && q.exercise_id && <PainButton exercise={q.exercise_id} />}

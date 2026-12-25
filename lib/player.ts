@@ -15,7 +15,7 @@ export const requirePlayer = cache(async () => {
   if (!id) redirect("/connexion");
   const supabase = await supabaseServer();
   const { data, error } = await supabase.from("profiles")
-    .select("id, username, level, timezone, xp, onboarded_at, avatar").eq("id", id).single<Profile>();
+    .select("id, username, level, timezone, xp, onboarded_at, avatar, title, frame").eq("id", id).single<Profile>();
   if (error) throw new Error(`Profil illisible : ${error.message}`);
   if (!data.onboarded_at) redirect("/bienvenue");
   return { supabase, me: data };
@@ -28,7 +28,7 @@ export const getFriends = cache(async () => {
   const ids = links.map((l) => (l.user_a === me.id ? l.user_b : l.user_a));
   if (!ids.length) return [];
   const { data, error: e2 } = await supabase.from("profiles")
-    .select("id, username, level, timezone, xp, onboarded_at, avatar").in("id", ids).returns<Profile[]>();
+    .select("id, username, level, timezone, xp, onboarded_at, avatar, title, frame").in("id", ids).returns<Profile[]>();
   if (e2) throw new Error(e2.message);
   return ids.map((id) => data.find((p) => p.id === id)).filter((p): p is Profile => !!p?.onboarded_at);
 });
