@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les cinq fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les six fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -55,6 +55,17 @@ Le coach compose une semaine de quêtes avec [Rodium AI](https://www.rodiumai.io
 - La base vérifie chaque réponse : exercices du catalogue, volume limité par niveau (`exercise_limits`), au moins un repos. Sinon, le programme type reste en place.
 - Un appel par joueur et par semaine au maximum. Un appel refusé par le service, donc non facturé, peut être relancé.
 
+## Notifications
+
+La base choisit qui prévenir : quêtes prêtes le matin, preuve à valider, défi reçu, flamme en danger dès 19 h. Trois messages par jour et par joueur au maximum, dont un gardé pour le soir, et rien pendant les heures calmes.
+
+1. Crée les deux clés : `npx web-push generate-vapid-keys`.
+2. Mets-les dans `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY`, avec `SUPABASE_SECRET_KEY`. Sans elles, les notifications restent coupées.
+
+Les preuves et les défis partent tout de suite. Pour le reste, la base réveille `/api/cron/notifications` toutes les 15 minutes (extensions `pg_cron` et `pg_net`, activées par la migration). Si le domaine change, corrige l'adresse dans **SQL Editor** : `update private.scheduler set url = 'https://…/api/cron/notifications';`
+
+Sur iPhone, il faut iOS 16.4 et l'application installée sur l'écran d'accueil.
+
 ## Où se trouve quoi
 
 | Dossier | Contenu |
@@ -66,6 +77,7 @@ Le coach compose une semaine de quêtes avec [Rodium AI](https://www.rodiumai.io
 | `app/(jeu)/arene` | Versus : défis, scores, preuves à juger |
 | `app/(jeu)/coach` | Semaine en cours, coach IA, douleurs signalées |
 | `lib/coach.ts` | Appel à Rodium AI et consignes données au coach |
+| `lib/push.ts`, `public/sw.js` | Textes et envoi des notifications, affichage sur l'appareil |
 | `app/filmer` | Caméra, relecture, envoi |
 | `lib/game.ts` | Rangs, niveaux, badges, textes communs |
 

@@ -5,13 +5,14 @@ import { NewBadges } from "@/components/badges";
 import { RankSigil, XpWick } from "@/components/sigils";
 import { longDate, type Quest } from "@/lib/game";
 import { getFlames, getFriends, openDay, refreshVersus, requirePlayer } from "@/lib/player";
+import { pushConfigured } from "@/lib/push";
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const [day] = await Promise.all([openDay(), refreshVersus()]);
   await supabase.rpc("claim_badges");
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
-  const [friends, { data, error }, { data: fresh }, flames, { data: badges }] = await Promise.all([
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }] = await Promise.all([
     getFriends(),
     supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
       .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
@@ -19,6 +20,7 @@ export default async function Page() {
     supabase.from("profiles").select("xp").eq("id", me.id).single(),
     getFlames(),
     supabase.from("user_badges").select("badge").eq("user_id", me.id).is("seen_at", null),
+    supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", me.id),
   ]);
   if (error) throw new Error(error.message);
 
@@ -69,6 +71,7 @@ export default async function Page() {
       )}
 
       <p className="mt-6"><Link className="lien" href="/coach">Voir ma semaine et mon coach</Link></p>
+      {pushConfigured() && devices === 0 && <p><Link className="lien" href="/notifications">Me prévenir quand un allié m'attend</Link></p>}
 
       <section className="mt-4 grid gap-3" aria-label="Programme du jour">
         {done && <p className="text-xl text-mousse">Tu as tout fait pour aujourd'hui.</p>}

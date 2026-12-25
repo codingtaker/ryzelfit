@@ -2,10 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { prepareWeek } from "@/lib/coach";
-import { safeNext } from "@/lib/game";
+import { safeNext, type NotificationSettings } from "@/lib/game";
 import { getUserId } from "@/lib/player";
+import { pushConfigured, sendNotifications, welcome } from "@/lib/push";
 
 export type Result = { error?: string; ok?: string };
 
@@ -94,6 +96,7 @@ export async function submitProof(input: { quest: string; path: string; reported
     p_quest: input.quest, p_path: input.path, p_reported: input.reported, p_reviewer: input.reviewer,
   });
   if (error) return explain(error);
+  after(() => sendNotifications([input.reviewer]));
   revalidatePath("/", "layout");
   return {};
 }
@@ -113,6 +116,7 @@ export async function proposeVersus(_: Result, form: FormData): Promise<Result> 
     p_days: Number(form.get("days")), p_stake: text(form, "stake"),
   });
   if (error) return explain(error);
+  after(() => sendNotifications([text(form, "opponent")]));
   revalidatePath("/", "layout");
   redirect("/arene");
 }
@@ -137,6 +141,9 @@ export async function submitVersusProof(input: { versus: string; path: string; r
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("submit_versus_proof", { p_challenge: input.versus, p_path: input.path, p_reported: input.reported });
   if (error) return explain(error);
+  const { data: rivals } = await supabase.from("challenge_members").select("user_id")
+    .eq("challenge_id", input.versus).neq("user_id", await getUserId());
+  after(() => sendNotifications(rivals?.map((r) => r.user_id) ?? []));
   revalidatePath("/", "layout");
   return {};
 }
@@ -207,6 +214,38 @@ export async function markBadgesSeen(): Promise<void> {
   const supabase = await supabaseServer();
   await supabase.rpc("mark_badges_seen");
   revalidatePath("/");
+}
+
+export async function savePush(input: { endpoint: string; p256dh: string; auth: string }): Promise<Result> {
+  const id = await getUserId();
+  if (!id) redirect("/connexion");
+  if (!pushConfigured()) return { error: "Les notifications ne sont pas encore disponibles." };
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("save_push", { p_endpoint: input.endpoint, p_p256dh: input.p256dh, p_auth: input.auth });
+  if (error?.code === "23514") return { error: "Ce navigateur utilise un service de notifications que RYZELFit ne connaît pas." };
+  if (error) return explain(error);
+  const reached = await welcome(id, input.endpoint);
+  revalidatePath("/", "layout");
+  return reached ? { ok: "C'est activé. Une notification d'essai vient de partir." }
+    : { error: "Ton appareil est enregistré, mais l'essai n'est pas parti. Coupe puis réactive les notifications." };
+}
+
+export async function removePush(endpoint: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("remove_push", { p_endpoint: endpoint });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function saveNotificationSettings(s: NotificationSettings): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("save_notification_settings", {
+    p_quests: s.quests, p_proofs: s.proofs, p_flame: s.flame, p_versus: s.versus, p_quiet_start: s.quiet_start, p_quiet_end: s.quiet_end,
+  });
+  if (error) return explain(error);
+  revalidatePath("/notifications");
+  return { ok: "Réglages enregistrés." };
 }
 
 export async function signOut() {
