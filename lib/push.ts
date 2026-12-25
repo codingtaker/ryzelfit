@@ -1,8 +1,8 @@
 import "server-only";
 import { sendNotification, WebPushError } from "web-push";
+import { SITE } from "@/lib/site";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 
-const SITE = "https://ryzelfit.vercel.app";
 const HOUR = 3600;
 
 type Claim = { message: string; player: string } & (
