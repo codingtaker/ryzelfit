@@ -17,7 +17,7 @@ export function InviteBox({ url }: { url: string }) {
       <h2 className="text-2xl">Inviter un ami</h2>
       <div className="flex items-center gap-5">
         <div className="shrink-0 rounded bg-os p-2"><QRCodeSVG value={url} size={116} bgColor="#f0efe9" fgColor="#0d1b21" title="QR code d'invitation" /></div>
-        <p className="text-cendre">Il scanne ce code avec son appareil photo, ou tu lui envoies ton lien.</p>
+        <p className="text-cendre">Il scanne ce code avec son appareil photo, ou tu lui envoies ton lien. Tu recevras sa demande ici.</p>
       </div>
       <a className="btn btn-braise" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">Envoyer sur WhatsApp</a>
       <button className="btn btn-pierre" onClick={copy}>Copier le lien</button>

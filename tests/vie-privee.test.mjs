@@ -9,7 +9,10 @@ for (const u of [A, B, C]) await q("insert into auth.users values ($1)", [u]);
 for (const [u, n] of [[A, "Alpha"], [B, "Beta"], [C, "Gamma"]])
   await as(u, `select complete_onboarding($1,'debutant','UTC','forme','aucun',5::smallint,'')`, [n]);
 const code = async (u) => (await as(u, "select code from invites"))[0].code;
-const join = async (u, host) => as(u, "select accept_invite($1)", [await code(host)]);
+const join = async (u, host) => {
+  await as(u, "select accept_invite($1)", [await code(host)]);
+  await as(host, "select answer_request($1,true)", [u]);
+};
 await join(B, A); await join(C, A); await join(C, B);
 const xp = async (u) => (await q("select xp from profiles where id=$1", [u]))[0].xp;
 const one = async (table, i) => (await q(`select * from ${table} where id=$1`, [i]))[0];

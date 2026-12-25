@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import type { Flames, Profile } from "@/lib/game";
+import type { Flames, FriendRequest, Profile } from "@/lib/game";
 
 export const getUserId = cache(async () => {
   const supabase = await supabaseServer();
@@ -31,6 +31,13 @@ export const getFriends = cache(async () => {
     .select("id, username, level, timezone, xp, onboarded_at, avatar, title, frame").in("id", ids).returns<Profile[]>();
   if (e2) throw new Error(e2.message);
   return ids.map((id) => data.find((p) => p.id === id)).filter((p): p is Profile => !!p?.onboarded_at);
+});
+
+export const getRequests = cache(async () => {
+  const { supabase } = await requirePlayer();
+  const { data, error } = await supabase.rpc("friend_requests");
+  if (error) throw new Error(error.message);
+  return data as FriendRequest[];
 });
 
 export const openDay = cache(async () => {

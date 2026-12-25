@@ -17,7 +17,7 @@ export function FriendMenu({ id, name }: { id: string; name: string }) {
   if (!open) return <button className="lien shrink-0 text-cendre" aria-label={`Retirer ou bloquer ${name}`} onClick={() => setOpen(true)}>Gérer</button>;
   return (
     <div className="grid basis-full gap-3 border-l-4 border-joint pl-4">
-      <p><b>Retirer</b> met fin à votre alliance. Un lien d'invitation suffit pour la reprendre.</p>
+      <p><b>Retirer</b> met fin à votre alliance. Pour la reprendre, il faudra une nouvelle demande.</p>
       <p><b>Bloquer</b> empêche aussi tout nouveau lien entre vous et coupe l'accès à tes vidéos. Vos versus en cours s'annulent, tu quittes vos raids communs, et tes preuves qui attendaient son verdict sont à refaire. {name} n'est pas prévenu.</p>
       <Message result={result} />
       <div className="grid grid-cols-2 gap-3">

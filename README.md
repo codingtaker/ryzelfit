@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les dix fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les onze fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -60,6 +60,10 @@ Sans `VERCEL_PROJECT_ID`, le déploiement est ignoré.
 ## Raids
 
 De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuve validée, quête ou versus, lui retire des points de vie. Points par jour et par niveau : table `raid_levels`. Difficulté des boss : table `raid_bosses`, colonne `factor`.
+
+## Demandes d'ami
+
+Ouvrir un lien d'invitation envoie une demande, à accepter sur la page Alliés. Un refus n'est pas annoncé et tient sept jours. Si chacun ouvre le lien de l'autre, l'alliance est immédiate. Table `friend_requests`, lisible seulement par `friend_requests()`, pour ne pas révéler les refus.
 
 ## Vie privée
 

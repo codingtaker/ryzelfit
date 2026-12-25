@@ -40,10 +40,28 @@ export async function completeOnboarding(_: Result, form: FormData): Promise<Res
 
 export async function acceptInvite(_: Result, form: FormData): Promise<Result> {
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc("accept_invite", { p_code: text(form, "code") });
+  const { data, error } = await supabase.rpc("accept_invite", { p_code: text(form, "code") }).single<{ host: string; allied: boolean }>();
   if (error) return explain(error);
+  after(() => sendNotifications([data.host]));
   revalidatePath("/", "layout");
   redirect("/allies");
+}
+
+export async function answerRequest(id: string, accept: boolean): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("answer_request", { p_sender: id, p_accept: accept });
+  if (error) return explain(error);
+  if (accept) after(() => sendNotifications([id]));
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function cancelRequest(id: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("cancel_request", { p_receiver: id });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
 }
 
 export async function renewInvite(): Promise<Result> {

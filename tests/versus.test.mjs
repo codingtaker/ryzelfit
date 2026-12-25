@@ -15,6 +15,7 @@ for (const [u, nm, l] of [
   await as(u, `select complete_onboarding($1,$2,'Africa/Lome','forme','aucun',4::smallint,'')`, [nm, l]);
 const inv = (await as(A, "select code from invites"))[0].code;
 await as(B, "select accept_invite($1)", [inv]);
+await as(A, "select answer_request($1,true)", [B]);
 const prop = (u, o, ex = "pompes", m = "equitable", d = 1, s = "") =>
   as(u, "select propose_versus($1,$2,$3,$4::smallint,$5) id", [o, ex, m, d, s]).then((r) => r[0].id);
 const film = async (u, c, r) => {

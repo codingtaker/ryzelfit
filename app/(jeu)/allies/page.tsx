@@ -1,19 +1,20 @@
 import { headers } from "next/headers";
 import { Avatar } from "@/components/avatar";
+import { FriendRequests } from "@/components/friend-requests";
 import { InviteBox } from "@/components/invite";
 import { FriendMenu } from "@/components/privacy-actions";
 import { NudgeButton } from "@/components/motivation";
 import { ProofReview } from "@/components/proof-review";
 import { Flame } from "@/components/logo";
 import { days, goal, levelName, nf, rankOf, type Quest, type Reward } from "@/lib/game";
-import { getFlames, getFriends, openDay, requirePlayer } from "@/lib/player";
+import { getFlames, getFriends, getRequests, openDay, requirePlayer } from "@/lib/player";
 
 type Row = { id: string; path: string; reported: number; gesture: string; user_id: string; quests: Quest };
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const { today } = await openDay();
-  const [friends, { data: invite }, { data: proofs, error }, flames, { data: ranking }, { data: nudges }, { data: rewards }] = await Promise.all([
+  const [friends, { data: invite }, { data: proofs, error }, flames, { data: ranking }, { data: nudges }, { data: rewards }, requests] = await Promise.all([
     getFriends(),
     supabase.from("invites").select("code").eq("user_id", me.id).single(),
     supabase.from("proofs").select("id, path, reported, gesture, user_id, quests(*)")
@@ -22,6 +23,7 @@ export default async function Page() {
     supabase.rpc("week_ranking"),
     supabase.rpc("nudge_status"),
     supabase.from("rewards").select("id, kind, name").returns<Reward[]>(),
+    getRequests(),
   ]);
   if (error) throw new Error(error.message);
 
@@ -42,6 +44,7 @@ export default async function Page() {
   return (
     <>
       <h1 className="text-4xl">Tes alliés</h1>
+      <FriendRequests requests={requests} />
       {proofs.length > 0 && (
         <section className="mt-6 grid gap-6">
           <h2 className="text-2xl">Preuves à valider</h2>
@@ -53,7 +56,7 @@ export default async function Page() {
         </section>
       )}
       <section className="mt-8">
-        {friends.length === 0 && <p>Pas encore d'allié. Envoie ton lien à un ami : il l'ouvre, crée son compte, et vous voilà alliés.</p>}
+        {friends.length === 0 && !requests.length && <p>Pas encore d'allié. Envoie ton lien à un ami : il l'ouvre, crée son compte, et tu acceptes sa demande ici.</p>}
         <ul className="divide-y divide-joint">
           {friends.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center gap-4 py-4">
