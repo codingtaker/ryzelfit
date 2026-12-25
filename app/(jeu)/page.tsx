@@ -28,8 +28,9 @@ export default async function Page() {
   if (error) throw new Error(error.message);
 
   const { data: tries } = await supabase.from("proofs").select("quest_id").eq("user_id", me.id)
-    .in("quest_id", data.filter((q) => q.status === "refusee").map((q) => q.id));
-  const canRetry = (q: Quest) => q.status === "refusee" && tries?.filter((t) => t.quest_id === q.id).length === 1;
+    .in("quest_id", data.filter((q) => q.status === "refusee" || q.status === "a_faire").map((q) => q.id));
+  // Preuve refusée ou retirée : un second essai, jusqu'au lendemain.
+  const canRetry = (q: Quest) => (q.status === "refusee" || q.status === "a_faire") && tries?.filter((t) => t.quest_id === q.id).length === 1;
 
   const today = data.filter((q) => q.quest_date === day.today);
   const late = data.filter((q) => q.quest_date === yesterday && canRetry(q));

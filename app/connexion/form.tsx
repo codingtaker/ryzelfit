@@ -1,13 +1,19 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { PasswordField } from "@/components/password-field";
 import { Message } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Result } from "@/app/actions";
 
 type Mode = "connexion" | "inscription" | "oubli";
 const LABEL: Record<Mode, string> = { connexion: "Se connecter", inscription: "Créer mon compte", oubli: "Recevoir le lien" };
+const TITLE: Record<Mode, { title: string; hint: string }> = {
+  connexion: { title: "Content de te revoir", hint: "Connecte-toi pour retrouver tes quêtes." },
+  inscription: { title: "Crée ton compte", hint: "C'est ta première fois ici ? Choisis un e-mail et un mot de passe." },
+  oubli: { title: "Mot de passe oublié", hint: "Donne ton e-mail, on t'envoie un lien pour en choisir un nouveau." },
+};
 
 function explain(code?: string) {
   switch (code) {
@@ -24,7 +30,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("connexion");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<Result>(linkError ? { error: "Ce lien a expiré ou a été ouvert dans un autre navigateur. Recommence." } : {});
+  const [result, setResult] = useState<Result>(linkError ? { error: "Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur. Recommence." } : {});
 
   const back = (to: string) => `${location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
   const change = (m: Mode) => { setMode(m); setResult({}); };
@@ -40,6 +46,9 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email")).trim();
     const password = String(form.get("password") ?? "");
+    if (mode === "inscription" && password !== form.get("confirmation")) {
+      return setResult({ error: "Les deux mots de passe ne sont pas identiques." });
+    }
     const auth = supabaseBrowser().auth;
     setBusy(true);
     setResult({});
@@ -61,27 +70,35 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
 
   return (
     <div className="grid gap-5">
-      <button className="btn btn-pierre" onClick={google} disabled={busy}>Continuer avec Google</button>
+      <div className="grid grid-cols-2" role="group" aria-label="Se connecter ou créer un compte">
+        {([["connexion", "Se connecter"], ["inscription", "Créer un compte"]] as const).map(([m, label]) => {
+          const active = mode === m || (mode === "oubli" && m === "connexion");
+          return (
+            <button key={m} type="button" aria-pressed={active} disabled={busy} onClick={() => change(m)}
+              className={`min-h-14 border-b-4 text-xl ${active ? "border-braise font-bold" : "border-joint text-cendre"}`}>{label}</button>
+          );
+        })}
+      </div>
+      <div>
+        <h2 className="text-3xl">{TITLE[mode].title}</h2>
+        <p className="mt-1 text-cendre">{TITLE[mode].hint}</p>
+      </div>
       <form onSubmit={submit} className="grid gap-4">
         <label className="grid gap-1">E-mail
           <input className="champ" name="email" type="email" autoComplete="email" required />
         </label>
-        {mode !== "oubli" && (
-          <label className="grid gap-1">Mot de passe
-            <input className="champ" name="password" type="password" minLength={8} required
-              autoComplete={mode === "inscription" ? "new-password" : "current-password"} />
-            {mode === "inscription" && <span className="text-base text-cendre">8 caractères au minimum</span>}
-          </label>
-        )}
+        {/* La clé vide les champs quand on change de formulaire. */}
+        {mode === "connexion" && <PasswordField key="connexion" name="password" label="Mot de passe" />}
+        {mode === "inscription" && <Fragment key="inscription">
+          <PasswordField name="password" label="Choisis un mot de passe" hint="8 caractères au minimum" fresh />
+          <PasswordField name="confirmation" label="Confirme le mot de passe" fresh />
+        </Fragment>}
         <Message result={result} />
         <button className="btn btn-braise" disabled={busy}>{busy ? "Un instant…" : LABEL[mode]}</button>
       </form>
-      <div className="flex flex-wrap justify-between gap-x-6">
-        {mode === "connexion" ? <>
-          <button className="lien" onClick={() => change("inscription")}>Créer un compte</button>
-          <button className="lien" onClick={() => change("oubli")}>Mot de passe oublié</button>
-        </> : <button className="lien" onClick={() => change("connexion")}>J'ai déjà un compte</button>}
-      </div>
+      {mode === "connexion" && <button className="lien justify-self-start" onClick={() => change("oubli")}>Mot de passe oublié</button>}
+      {mode === "oubli" && <button className="lien justify-self-start" onClick={() => change("connexion")}>Revenir à la connexion</button>}
+      {mode !== "oubli" && <button className="btn btn-pierre" onClick={google} disabled={busy}>{mode === "inscription" ? "S'inscrire avec Google" : "Se connecter avec Google"}</button>}
     </div>
   );
 }

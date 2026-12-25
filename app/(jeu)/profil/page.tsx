@@ -1,21 +1,33 @@
 import Link from "next/link";
 import { BadgeMark } from "@/components/badges";
+import { WithdrawProof } from "@/components/privacy-actions";
 import { SignOut } from "@/components/push-actions";
 import { RankSigil, XpWick } from "@/components/sigils";
 import { BADGES, days, levelName, longDate, RANKS, nf } from "@/lib/game";
 import { getFlames, requirePlayer } from "@/lib/player";
 
-type Row = { id: string; status: string; reaction: string | null; auto_validated: boolean; quests: { title: string; quest_date: string } };
-const STATUS: Record<string, string> = { validee: "Validée", refusee: "Refusée", en_attente: "En attente" };
+type Proof = { id: string; status: string; reaction: string | null; auto_validated: boolean; purged_at: string | null; created_at: string };
+type Row = Proof & { quests: { title: string } };
+type VersusRow = Proof & { challenges: { exercises: { name: string } } };
+const PROOF = "id, status, reaction, auto_validated, purged_at, created_at";
+const STATUS: Record<string, string> = { validee: "Validée", refusee: "Refusée", en_attente: "En attente", retiree: "Retirée" };
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
-  const { data: history, error } = await supabase.from("proofs")
-    .select("id, status, reaction, auto_validated, quests(title, quest_date)").eq("user_id", me.id)
-    .order("created_at", { ascending: false }).limit(20).returns<Row[]>();
+  const [{ data: quests, error }, { data: versus, error: e2 }] = await Promise.all([
+    supabase.from("proofs").select(`${PROOF}, quests(title)`).eq("user_id", me.id)
+      .order("created_at", { ascending: false }).limit(20).returns<Row[]>(),
+    supabase.from("challenge_proofs").select(`${PROOF}, challenges(exercises(name))`).eq("user_id", me.id)
+      .order("created_at", { ascending: false }).limit(20).returns<VersusRow[]>(),
+  ]);
+  if (error || e2) throw new Error((error ?? e2)!.message);
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: me.timezone });
+  const history = [
+    ...quests!.map((p) => ({ ...p, versus: false, title: p.quests.title })),
+    ...versus!.map((p) => ({ ...p, versus: true, title: `Versus : ${p.challenges.exercises.name}` })),
+  ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 20);
   const [flames, { data: won }] = await Promise.all([getFlames(), supabase.from("user_badges").select("badge").eq("user_id", me.id)]);
   const flame = flames.get(me.id)!;
-  if (error) throw new Error(error.message);
   return (
     <>
       <header className="flex items-center gap-5">
@@ -48,14 +60,17 @@ export default async function Page() {
           })}
         </ul>
       </section>
-      <section className="mt-8">
+      <section id="preuves" className="mt-8">
         <h2 className="text-2xl">Tes dernières preuves</h2>
         {history.length === 0 ? <p className="mt-2 text-cendre">Ta première vidéo apparaîtra ici.</p> : (
           <ul className="mt-2 divide-y divide-joint">
             {history.map((p) => (
-              <li key={p.id} className="flex justify-between gap-4 py-3">
-                <span><b>{p.quests.title}</b><br /><span className="text-cendre">{longDate(p.quests.quest_date)}</span></span>
-                <span className="text-right">{STATUS[p.status]} {p.reaction}{p.auto_validated && <><br /><span className="text-cendre">sans réponse</span></>}</span>
+              <li key={p.id} className="py-3">
+                <div className="flex justify-between gap-4">
+                <span className="min-w-0 break-words"><b>{p.title}</b><br /><span className="text-cendre">{longDate(day.format(new Date(p.created_at)))}</span></span>
+                <span className="shrink-0 text-right">{STATUS[p.status]} {p.reaction}{p.auto_validated && <><br /><span className="text-cendre">sans réponse</span></>}</span>
+                </div>
+                {!p.purged_at && p.status !== "retiree" && <WithdrawProof id={p.id} versus={p.versus} waiting={p.status === "en_attente"} />}
               </li>
             ))}
           </ul>
@@ -65,6 +80,7 @@ export default async function Page() {
         <Link className="btn btn-pierre" href="/coach">Mon coach</Link>
         <Link className="btn btn-pierre" href="/bienvenue?next=/profil">Modifier ma fiche</Link>
         <Link className="btn btn-pierre" href="/notifications">Notifications</Link>
+        <Link className="btn btn-pierre" href="/confidentialite">Vie privée</Link>
         <SignOut />
       </div>
     </>

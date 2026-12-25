@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabaseServer } from "@/lib/supabase/server";
 import { prepareWeek } from "@/lib/coach";
 import { safeNext, type NotificationSettings } from "@/lib/game";
 import { getUserId } from "@/lib/player";
 import { pushConfigured, sendNotifications, welcome } from "@/lib/push";
+import { eraseFolder, eraseVideos, eraseWithdrawn } from "@/lib/videos";
 
 export type Result = { error?: string; ok?: string };
 
@@ -267,6 +269,74 @@ export async function saveNotificationSettings(s: NotificationSettings): Promise
   if (error) return explain(error);
   revalidatePath("/notifications");
   return { ok: "Réglages enregistrés." };
+}
+
+export async function blockPlayer(id: string): Promise<Result> {
+  const me = await getUserId();
+  if (!me) redirect("/connexion");
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("block_player", { p_player: id });
+  if (error) return explain(error);
+  // Le blocage est acquis et les vidéos déjà invisibles : un échec ici attend la tâche de nuit.
+  await eraseWithdrawn(me).catch(console.error);
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function unblockPlayer(id: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("unblock_player", { p_player: id });
+  if (error) return explain(error);
+  revalidatePath("/confidentialite");
+  return {};
+}
+
+export async function withdrawProof(id: string, versus: boolean): Promise<Result> {
+  const supabase = await supabaseServer();
+  // La base vérifie que la preuve est bien au joueur avant de donner le chemin.
+  const { data: path, error } = await supabase.rpc("withdraw_proof", { p_proof: id, p_versus: versus });
+  if (error) return explain(error);
+  try {
+    await eraseVideos(supabaseAdmin(), versus ? "challenge_proofs" : "proofs", [{ id, path: path as string }]);
+  } catch (e) {
+    console.error(e);
+    return { error: "La vidéo n'a pas pu être effacée tout de suite. Réessaie, sinon elle partira automatiquement." };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}
+
+export async function deleteAccount(_: Result, form: FormData): Promise<Result> {
+  // L'identité vient de la session vérifiée, jamais du formulaire.
+  const id = await getUserId();
+  if (!id) redirect("/connexion");
+  const supabase = await supabaseServer();
+  const { data: me, error } = await supabase.from("profiles").select("username").eq("id", id).single();
+  if (error) return explain(error);
+  if (text(form, "username").trim().toLowerCase() !== me.username?.toLowerCase()) return { error: "Ce n'est pas ton pseudo. Vérifie l'orthographe." };
+  // Un versus arrivé à terme donne son résultat à l'adversaire avant le départ.
+  await supabase.rpc("refresh_versus");
+  try {
+    // Supabase refuse d'effacer un compte qui possède encore des fichiers.
+    await eraseFolder(id);
+    const { error: e2 } = await supabaseAdmin().auth.admin.deleteUser(id);
+    if (e2) throw e2;
+  } catch (e) {
+    console.error(e);
+    return { error: "Ton compte n'est pas encore effacé. Réessaie dans un instant." };
+  }
+  await supabase.auth.signOut({ scope: "local" });
+  revalidatePath("/", "layout");
+  redirect("/connexion?compte=efface");
+}
+
+export async function confirmEmail(form: FormData): Promise<void> {
+  const supabase = await supabaseServer();
+  const recovery = form.get("type") === "recovery";
+  const { error } = await supabase.auth.verifyOtp({ type: recovery ? "recovery" : "email", token_hash: text(form, "token_hash") });
+  if (error) redirect("/connexion?erreur=lien");
+  revalidatePath("/", "layout");
+  redirect(recovery ? "/mot-de-passe" : safeNext(form.get("next")));
 }
 
 export async function signOut() {

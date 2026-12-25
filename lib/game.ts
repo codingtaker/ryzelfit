@@ -73,7 +73,7 @@ export const days = (n: number) => `${n} jour${n > 1 ? "s" : ""}`;
 
 export type VersusMode = "brut" | "equitable";
 export type Versus = {
-  id: string; created_by: string; exercise_id: string; mode: VersusMode; days: number; stake: string | null;
+  id: string; created_by: string | null; exercise_id: string; mode: VersusMode; days: number; stake: string | null;
   status: "propose" | "en_cours" | "termine" | "refuse" | "annule"; winner_id: string | null;
   created_at: string; ends_at: string | null;
   exercises: { name: string; unit: Unit; instruction: string };

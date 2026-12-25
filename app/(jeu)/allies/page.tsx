@@ -1,5 +1,6 @@
 import { headers } from "next/headers";
-import { InviteBox, RemoveFriend } from "@/components/invite";
+import { InviteBox } from "@/components/invite";
+import { FriendMenu } from "@/components/privacy-actions";
 import { ProofReview } from "@/components/proof-review";
 import { RankSigil } from "@/components/sigils";
 import { Flame } from "@/components/logo";
@@ -51,16 +52,16 @@ export default async function Page() {
         {friends.length === 0 && <p>Pas encore d'allié. Envoie ton lien à un ami : il l'ouvre, crée son compte, et vous voilà alliés.</p>}
         <ul className="divide-y divide-joint">
           {friends.map((f) => (
-            <li key={f.id} className="flex items-center gap-4 py-4">
+            <li key={f.id} className="flex flex-wrap items-center gap-4 py-4">
               <RankSigil xp={f.xp} size={48} />
-              <div className="min-w-0 grow">
+              <div className="min-w-0 flex-1">
                 <p className="truncate text-xl font-bold">{f.username}</p>
                 <p className="text-cendre">{levelName(f.level)}, {nf.format(f.xp)} XP</p>
                 <p className="text-cendre">{progress(f.id)}</p>
                 <p className="mt-1 flex items-center gap-2"><Flame lit={(flames.get(f.id)?.duo ?? 0) > 0} size={22} />
                   {flames.get(f.id)?.duo ? `Flamme de duo : ${days(flames.get(f.id)!.duo)}` : "Faites tous les deux une quête pour allumer votre flamme"}</p>
               </div>
-              <RemoveFriend id={f.id} name={f.username!} />
+              <FriendMenu id={f.id} name={f.username!} />
             </li>
           ))}
         </ul>

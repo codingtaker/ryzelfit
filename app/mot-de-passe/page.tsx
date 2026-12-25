@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PasswordField } from "@/components/password-field";
 import { Message } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -12,7 +13,10 @@ export default function Page() {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const password = String(new FormData(event.currentTarget).get("password"));
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password"));
+    if (password !== form.get("confirmation")) return setError("Les deux mots de passe ne sont pas identiques.");
+    setError(undefined);
     setBusy(true);
     const { error } = await supabaseBrowser().auth.updateUser({ password });
     if (!error) return router.push("/");
@@ -23,9 +27,8 @@ export default function Page() {
     <main className="mx-auto max-w-md px-6 pt-20">
       <form onSubmit={submit} className="grid gap-5">
         <h1 className="text-4xl">Nouveau mot de passe</h1>
-        <label className="grid gap-1">Mot de passe, 8 caractères au minimum
-          <input className="champ" name="password" type="password" minLength={8} autoComplete="new-password" required />
-        </label>
+        <PasswordField name="password" label="Choisis un mot de passe" hint="8 caractères au minimum" fresh />
+        <PasswordField name="confirmation" label="Confirme le mot de passe" fresh />
         <Message result={{ error }} />
         <button className="btn btn-braise" disabled={busy}>Changer le mot de passe</button>
       </form>

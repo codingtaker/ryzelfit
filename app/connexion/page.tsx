@@ -2,8 +2,8 @@ import { Logo } from "@/components/logo";
 import { safeNext } from "@/lib/game";
 import { LoginForm } from "./form";
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; erreur?: string }> }) {
-  const { next, erreur } = await searchParams;
+export default async function Page({ searchParams }: { searchParams: Promise<{ next?: string; erreur?: string; compte?: string }> }) {
+  const { next, erreur, compte } = await searchParams;
   return (
     <main className="mx-auto grid min-h-dvh max-w-md content-center gap-8 px-6 py-10">
       <header className="grid gap-4">
@@ -11,6 +11,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
         <h1 className="text-6xl">RYZELFit</h1>
         <p className="text-xl text-cendre">Relève-toi, progresse, passe au niveau supérieur. Chaque jour, tu te filmes et ton ami valide.</p>
       </header>
+      {compte === "efface" && <p role="status" className="border-l-4 border-mousse pl-3">Ton compte et tes vidéos sont effacés. Merci d'avoir joué.</p>}
       <LoginForm next={safeNext(next)} linkError={erreur === "lien"} />
     </main>
   );

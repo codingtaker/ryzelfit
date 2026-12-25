@@ -38,7 +38,7 @@ export default async function Page() {
   const chief = (r: Raid) => r.raid_members.find((m) => m.user_id === r.created_by)?.username ?? "Un ancien allié";
   const ANSWERS = { invite: "n'a pas répondu", accepte: "est prêt", refuse: "a refusé" };
 
-  const nameOf = (id?: string) => friends.find((f) => f.id === id)?.username ?? "Un ancien allié";
+  const nameOf = (id?: string | null) => friends.find((f) => f.id === id)?.username ?? "Un ancien allié";
   const rivalOf = (v: Versus) => v.challenge_members.find((m) => m.user_id !== me.id);
   const mine = (v: Versus) => v.challenge_members.find((m) => m.user_id === me.id)!;
   const running = open.filter((v) => v.status === "en_cours");
@@ -71,7 +71,7 @@ export default async function Page() {
           {calls.map((r) => (
             <article key={r.id} className="contrat grid gap-2 p-5">
               <h3 className="break-words text-2xl">{chief(r)} t'appelle contre {r.raid_bosses.name.replace(/^Le /, "le ").replace(/^L'/, "l'")}</h3>
-              <p>{days(r.days)}, {r.raid_members.length} joueurs. {RAID_XP} XP chacun si le boss tombe à temps.</p>
+              <p className="break-words">{days(r.days)}, avec {r.raid_members.filter((m) => m.user_id !== me.id).map((m) => m.username).join(", ")}. {RAID_XP} XP chacun si le boss tombe à temps.</p>
               <p className="text-cendre">Tes quêtes et versus validés le frappent. {RAID_RULE}</p>
               <VersusAnswer id={r.id} raid />
             </article>

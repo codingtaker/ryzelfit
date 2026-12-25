@@ -5,6 +5,10 @@ import { safeNext } from "@/lib/game";
 // Retour de Google, confirmation d'e-mail et mot de passe oublié.
 export async function GET(request: NextRequest) {
   const url = request.nextUrl;
+  // Nos modèles d'e-mails : le lien marche dans n'importe quel navigateur, après un appui sur un bouton.
+  if (url.searchParams.get("token_hash")) {
+    return NextResponse.redirect(new URL(`/auth/confirmer${url.search}`, url.origin));
+  }
   const code = url.searchParams.get("code");
   if (code) {
     const supabase = await supabaseServer();
