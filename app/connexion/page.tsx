@@ -1,3 +1,4 @@
+import { ForgetDevice } from "@/components/outbox";
 import { Logo } from "@/components/logo";
 import { safeNext } from "@/lib/game";
 import { LoginForm } from "./form";
@@ -12,6 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
         <p className="text-xl text-cendre">Relève-toi, progresse, passe au niveau supérieur. Chaque jour, tu te filmes et ton ami valide.</p>
       </header>
       {compte === "efface" && <p role="status" className="border-l-4 border-mousse pl-3">Ton compte et tes vidéos sont effacés. Merci d'avoir joué.</p>}
+      {compte === "efface" && <ForgetDevice />}
       <LoginForm next={safeNext(next)} linkError={erreur === "lien"} />
     </main>
   );

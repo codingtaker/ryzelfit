@@ -3,6 +3,8 @@
 import { useEffect, useState, useTransition } from "react";
 import { removePush, saveNotificationSettings, savePush, signOut, type Result } from "@/app/actions";
 import type { NotificationSettings } from "@/lib/game";
+import { forgetDevice, pendingVideos } from "@/lib/outbox";
+import { AppleSteps, isApple } from "./install";
 import { Message } from "./ui";
 
 type State = "lecture" | "absent" | "iphone" | "bloque" | "inactif" | "actif";
@@ -26,8 +28,7 @@ export function PushSwitch({ publicKey, endpoints }: { publicKey: string; endpoi
     (async () => {
       if (!("serviceWorker" in navigator && "PushManager" in window && "Notification" in window)) {
         // Sur iPhone et iPad, les notifications n'existent que dans l'application installée.
-        const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-        return setState(apple ? "iphone" : "absent");
+        return setState(isApple() ? "iphone" : "absent");
       }
       if (Notification.permission === "denied") return setState("bloque");
       const sub = await current();
@@ -80,11 +81,8 @@ export function PushSwitch({ publicKey, endpoints }: { publicKey: string; endpoi
       {state === "iphone" && <div className="border-l-4 border-laiton pl-4">
         <h2 className="text-2xl">Installe d'abord RYZELFit</h2>
         <p className="mt-1">Sur iPhone et iPad, il faut iOS 16.4 ou plus récent et l'application sur l'écran d'accueil.</p>
-        <ol className="mt-2 list-decimal pl-5">
-          <li>Ouvre cette page dans Safari.</li>
-          <li>Touche le bouton Partager, puis « Sur l'écran d'accueil ».</li>
-          <li>Ouvre RYZELFit depuis sa nouvelle icône et reviens ici.</li>
-        </ol>
+        <AppleSteps />
+        <p className="mt-2">Reviens ensuite sur cette page, dans l'application.</p>
       </div>}
       {state === "bloque" && <p className="border-l-4 border-sang pl-4">Les notifications de RYZELFit sont bloquées. Autorise-les dans les réglages du site ou du téléphone, puis recharge cette page.</p>}
       {state === "actif" && <p className="text-xl text-mousse">Actives sur cet appareil.</p>}
@@ -147,6 +145,8 @@ export function PushSettings({ settings }: { settings: NotificationSettings }) {
 export function SignOut() {
   const [pending, start] = useTransition();
   return <button className="btn btn-pierre" disabled={pending} onClick={() => start(async () => {
+    if (await pendingVideos() && !confirm("Une vidéo n'est pas encore partie. Si tu te déconnectes, elle sera perdue.")) return;
+    await forgetDevice();
     await detach().catch(console.error);
     await signOut();
   })}>{pending ? "Un instant…" : "Se déconnecter"}</button>;

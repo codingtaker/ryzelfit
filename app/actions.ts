@@ -11,14 +11,15 @@ import { getUserId } from "@/lib/player";
 import { pushConfigured, sendNotifications, welcome } from "@/lib/push";
 import { eraseFolder, eraseVideos, eraseWithdrawn } from "@/lib/videos";
 
-export type Result = { error?: string; ok?: string };
+/** `retry` : panne technique, la même demande peut réussir plus tard. */
+export type Result = { error?: string; ok?: string; retry?: boolean };
 
 /** Les fonctions SQL lèvent leurs messages en français (P0001) ; le reste est technique. */
 function explain(error: { code?: string; message: string }): Result {
   if (error.code === "P0001") return { error: error.message };
   if (error.code === "23514") return { error: "Une des valeurs saisies n'est pas acceptée. Vérifie le formulaire." };
   console.error(error);
-  return { error: "L'action n'a pas abouti. Vérifie ta connexion et réessaie." };
+  return { error: "L'action n'a pas abouti. Vérifie ta connexion et réessaie.", retry: true };
 }
 const text = (form: FormData, key: string) => String(form.get(key) ?? "");
 
@@ -230,6 +231,14 @@ export async function clearPain(exercise: string): Promise<Result> {
   const { error } = await supabase.rpc("clear_pain", { p_exercise: exercise });
   if (error) return explain(error);
   revalidatePath("/coach");
+  return {};
+}
+
+export async function setAvatar(avatar: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("set_avatar", { p_avatar: avatar });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
   return {};
 }
 

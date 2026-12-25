@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { submitProof, submitVersusProof } from "@/app/actions";
+import { Outbox } from "@/components/outbox";
 import { Message } from "@/components/ui";
 import { UNITS, type Unit } from "@/lib/game";
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { deliver, dropParcel, flushParcels, getParcel, keepParcel, type Parcel } from "@/lib/outbox";
 
 const MAX_SECONDS = 30;
 const COUNTDOWN = 5;
@@ -14,12 +14,14 @@ const FORMATS = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs
 
 type Props = {
   userId: string; targetId: string; title: string; goal: string; unit: Unit; gesture: string;
+  /** Sans réseau : la vidéo est seulement gardée, et on revient à la page hors ligne. */
+  offline?: boolean; onLeave?: () => void;
 } & (
   | { kind: "quete"; total: number; friends: { id: string; name: string }[] }
   // En versus, l'adversaire juge et le total n'est pas prérempli : chacun annonce ce qu'il a fait.
   | { kind: "versus" }
 );
-type Phase = "camera" | "decompte" | "film" | "relecture";
+type Phase = "camera" | "decompte" | "film" | "relecture" | "gardee";
 
 export function Recorder(props: Props) {
   const { userId, targetId, title, goal, unit, gesture } = props;
@@ -29,7 +31,8 @@ export function Recorder(props: Props) {
   const live = useRef<HTMLVideoElement>(null);
   const stream = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
-  const uploaded = useRef<string | null>(null);
+  const mounted = useRef(true);
+  const parcel = useRef<Parcel | null>(null);
   const [phase, setPhase] = useState<Phase>("camera");
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [ready, setReady] = useState(false);
@@ -39,6 +42,8 @@ export function Recorder(props: Props) {
   const [reviewer, setReviewer] = useState(friends[0]?.id ?? "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
+  const [safe, setSafe] = useState(false);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
   // Ouvre la caméra tant qu'aucune vidéo n'est en relecture.
   useEffect(() => {
@@ -77,7 +82,7 @@ export function Recorder(props: Props) {
     r.onstop = () => {
       const blob = new Blob(chunks, { type: (r.mimeType || mimeType || "video/webm").split(";")[0] });
       if (!blob.size) { setError("La vidéo est vide. Recommence."); setPhase("camera"); return; }
-      uploaded.current = null;
+      parcel.current = null;
       setClip({ blob, url: URL.createObjectURL(blob) });
       setPhase("relecture");
     };
@@ -105,23 +110,49 @@ export function Recorder(props: Props) {
     if (!Number.isInteger(count) || count < 1) return setError("Indique combien tu en as fait.");
     setSending(true);
     setError(undefined);
-    try {
-      if (!uploaded.current) {
-        const path = `${userId}/${targetId}/${crypto.randomUUID()}.${clip.blob.type === "video/mp4" ? "mp4" : "webm"}`;
-        const { error } = await supabaseBrowser().storage.from("preuves").upload(path, clip.blob, { contentType: clip.blob.type });
-        if (error) throw error;
-        uploaded.current = path;
-      }
-      const proof = { path: uploaded.current, reported: count };
-      const result = props.kind === "quete"
-        ? await submitProof({ ...proof, quest: targetId, reviewer })
-        : await submitVersusProof({ ...proof, versus: targetId });
+    // Même chemin à chaque essai : la base reconnaît une preuve déjà reçue.
+    const id = parcel.current?.id ?? crypto.randomUUID();
+    const p: Parcel = {
+      id, userId, kind: props.kind, targetId, title, reported: count, reviewer, type: clip.blob.type,
+      path: `${userId}/${targetId}/${id}.${clip.blob.type === "video/mp4" ? "mp4" : "webm"}`,
+      data: parcel.current?.data ?? await clip.blob.arrayBuffer(), uploaded: parcel.current?.uploaded ?? false, createdAt: Date.now(),
+    };
+    parcel.current = p;
+    const kept = await keepParcel(p).then(() => true, () => false);
+    if (props.offline) {
+      if (kept) return props.onLeave?.();
+      setError("Ce téléphone n'a pas pu garder la vidéo. Libère de la place, puis réessaie.");
+    } else if (!kept) {
+      // Navigation privée ou mémoire pleine : envoi direct, la vidéo reste à l'écran.
+      const result = await deliver(p);
       if (!result.error) return router.push(home);
-      setError(result.error);
-    } catch {
-      setError("L'envoi a été coupé. Ta vidéo est toujours là : réessaie quand le réseau revient.");
+      setError(result.retry ? "L'envoi a été coupé. Garde cette page ouverte et réessaie quand le réseau revient." : result.error);
+    } else {
+      setSafe(true);
+      await flushParcels(userId).catch(console.error);
+      // Le joueur a continué sans attendre : la suite s'affiche sur les autres pages.
+      if (!mounted.current) return;
+      const left = await getParcel(id).catch(() => p);
+      if (!left) return router.push(home);
+      if (left.error) {
+        parcel.current = { ...p, uploaded: left.uploaded };
+        await dropParcel(id);
+        setError(left.error);
+      } else setPhase("gardee");
     }
+    setSafe(false);
     setSending(false);
+  }
+
+  if (phase === "gardee") {
+    return (
+      <main className="mx-auto grid max-w-lg gap-5 px-5 py-6">
+        <h1 className="text-4xl">Ta vidéo est en sécurité</h1>
+        <p>Le réseau a coupé l'envoi. RYZELFit le reprendra tout seul : rouvre l'application avant minuit.</p>
+        <Outbox userId={userId} />
+        <Link className="btn btn-braise" href={home}>Continuer</Link>
+      </main>
+    );
   }
 
   if (phase === "relecture" && clip) {
@@ -138,8 +169,9 @@ export function Recorder(props: Props) {
           </select>
         </label> : <p className="text-cendre">Compte seulement ce que tu ajoutes avec cette vidéo. Ton adversaire la jugera.</p>}
         <Message result={{ error }} />
-        <button className="btn btn-braise" onClick={send} disabled={sending}>{sending ? "Envoi de la vidéo…" : "Envoyer la preuve"}</button>
+        <button className="btn btn-braise" onClick={send} disabled={sending}>{sending ? "Envoi de la vidéo…" : props.offline ? "Garder pour l'envoi" : "Envoyer la preuve"}</button>
         <button className="btn btn-pierre" disabled={sending} onClick={() => { setError(undefined); setPhase("camera"); setClip(null); }}>Refaire la vidéo</button>
+        {safe && <p>Ta vidéo est gardée sur ce téléphone. <Link className="lien" href={home}>Continuer sans attendre</Link></p>}
       </main>
     );
   }
@@ -149,7 +181,7 @@ export function Recorder(props: Props) {
       <video ref={live} autoPlay muted playsInline className={`absolute inset-0 h-full w-full object-cover ${facing === "user" ? "-scale-x-100" : ""}`} />
       <header className="relative flex items-start justify-between gap-4 bg-nuit/85 p-4">
         <div><h1 className="text-2xl">{title}</h1><p>{goal}</p></div>
-        <Link className="lien" href={home}>Quitter</Link>
+        {props.onLeave ? <button className="lien" onClick={props.onLeave}>Quitter</button> : <Link className="lien" href={home}>Quitter</Link>}
       </header>
       <div className="relative grid grow place-items-center p-6 text-center">
         {phase === "decompte" && <p aria-live="assertive" className="font-titre text-[10rem] leading-none text-os [text-shadow:0_2px_24px_#000]">{left}</p>}

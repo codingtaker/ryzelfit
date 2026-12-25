@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Avatar } from "@/components/avatar";
+import { AvatarPicker } from "@/components/avatar-picker";
 import { BadgeMark } from "@/components/badges";
 import { WithdrawProof } from "@/components/privacy-actions";
 import { SignOut } from "@/components/push-actions";
@@ -31,9 +33,11 @@ export default async function Page() {
   return (
     <>
       <header className="flex items-center gap-5">
-        <RankSigil xp={me.xp} size={96} />
-        <div className="min-w-0"><h1 className="break-words text-4xl">{me.username}</h1><p className="text-cendre">{levelName(me.level)}</p><p>Record de flamme : {days(flame.best)}</p></div>
+        <Avatar value={me.avatar} size={96} />
+        <div className="min-w-0 flex-1"><h1 className="break-words text-4xl">{me.username}</h1><p className="text-cendre">{levelName(me.level)}</p><p>Record de flamme : {days(flame.best)}</p></div>
+        <RankSigil xp={me.xp} size={64} />
       </header>
+      <AvatarPicker value={me.avatar} />
       <div className="mt-6"><XpWick xp={me.xp} /></div>
       <section className="mt-8">
         <h2 className="text-2xl">Les rangs</h2>
@@ -80,6 +84,7 @@ export default async function Page() {
         <Link className="btn btn-pierre" href="/coach">Mon coach</Link>
         <Link className="btn btn-pierre" href="/bienvenue?next=/profil">Modifier ma fiche</Link>
         <Link className="btn btn-pierre" href="/notifications">Notifications</Link>
+        <Link className="btn btn-pierre" href="/installer">Installer l'application</Link>
         <Link className="btn btn-pierre" href="/confidentialite">Vie privée</Link>
         <SignOut />
       </div>
