@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { signOut } from "@/app/actions";
 import { BadgeMark } from "@/components/badges";
+import { SignOut } from "@/components/push-actions";
 import { RankSigil, XpWick } from "@/components/sigils";
 import { BADGES, days, levelName, longDate, RANKS, nf } from "@/lib/game";
 import { getFlames, requirePlayer } from "@/lib/player";
@@ -64,7 +64,8 @@ export default async function Page() {
       <div className="mt-8 grid gap-3">
         <Link className="btn btn-pierre" href="/coach">Mon coach</Link>
         <Link className="btn btn-pierre" href="/bienvenue?next=/profil">Modifier ma fiche</Link>
-        <form action={signOut} className="grid"><button className="btn btn-pierre">Se déconnecter</button></form>
+        <Link className="btn btn-pierre" href="/notifications">Notifications</Link>
+        <SignOut />
       </div>
     </>
   );

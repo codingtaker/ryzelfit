@@ -92,3 +92,7 @@ export function endTime(iso: string, timeZone: string) {
   return new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone })
     .format(new Date(iso));
 }
+
+export type NotificationSettings = {
+  quests: boolean; proofs: boolean; flame: boolean; versus: boolean; quiet_start: number; quiet_end: number;
+};
