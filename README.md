@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les neuf fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les dix fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -64,6 +64,13 @@ De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuv
 ## Vie privée
 
 Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves se retirent depuis le profil. La base décide (`block_player`, `withdraw_proof`, déclencheur `close_account`), le site efface les vidéos avec `SUPABASE_SECRET_KEY`, et la tâche de nuit rattrape les échecs.
+
+## Motivation
+
+- **Coup de coude :** une fois par jour et par allié, seulement s'il n'a rien fait et que ce n'est pas son jour de repos.
+- **Quête surprise :** une par semaine, à une heure tirée au sort entre 10 h et 18 h, ouverte deux heures, double XP. L'heure reste dans la table `surprises`, illisible par les joueurs. Un jour de repos la repousse au lendemain.
+- **Coffre de la semaine :** cinq jours validés, du lundi au dimanche, donnent un titre ou un cadre d'emblème. Quand tout est gagné, il donne 50 XP. Pour en ajouter : table `rewards`, et un dessin dans `components/avatar.tsx` pour un cadre.
+- **Retour en douceur :** après sept jours sans quête, une série légère et 30 XP de bonus.
 
 ## Hors ligne et envois coupés
 

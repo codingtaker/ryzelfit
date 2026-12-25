@@ -3,9 +3,10 @@ import { Avatar } from "@/components/avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { BadgeMark } from "@/components/badges";
 import { WithdrawProof } from "@/components/privacy-actions";
+import { RewardPicker } from "@/components/motivation";
 import { SignOut } from "@/components/push-actions";
 import { RankSigil, XpWick } from "@/components/sigils";
-import { BADGES, days, levelName, longDate, RANKS, nf } from "@/lib/game";
+import { BADGES, days, levelName, longDate, RANKS, nf, type Reward } from "@/lib/game";
 import { getFlames, requirePlayer } from "@/lib/player";
 
 type Proof = { id: string; status: string; reaction: string | null; auto_validated: boolean; purged_at: string | null; created_at: string };
@@ -28,13 +29,17 @@ export default async function Page() {
     ...quests!.map((p) => ({ ...p, versus: false, title: p.quests.title })),
     ...versus!.map((p) => ({ ...p, versus: true, title: `Versus : ${p.challenges.exercises.name}` })),
   ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 20);
-  const [flames, { data: won }] = await Promise.all([getFlames(), supabase.from("user_badges").select("badge").eq("user_id", me.id)]);
+  const [flames, { data: won }, { data: chests }] = await Promise.all([
+    getFlames(), supabase.from("user_badges").select("badge").eq("user_id", me.id),
+    supabase.from("chests").select("rewards(id, kind, name)").eq("user_id", me.id).order("opened_at").returns<{ rewards: Reward | null }[]>(),
+  ]);
+  const rewards = chests?.flatMap((c) => c.rewards ?? []) ?? [];
   const flame = flames.get(me.id)!;
   return (
     <>
       <header className="flex items-center gap-5">
-        <Avatar value={me.avatar} size={96} />
-        <div className="min-w-0 flex-1"><h1 className="break-words text-4xl">{me.username}</h1><p className="text-cendre">{levelName(me.level)}</p><p>Record de flamme : {days(flame.best)}</p></div>
+        <Avatar value={me.avatar} frame={me.frame} size={96} />
+        <div className="min-w-0 flex-1"><h1 className="break-words text-4xl">{me.username}</h1>{me.title && <p className="font-bold text-laiton">{rewards.find((r) => r.id === me.title)?.name}</p>}<p className="text-cendre">{levelName(me.level)}</p><p>Record de flamme : {days(flame.best)}</p></div>
         <RankSigil xp={me.xp} size={64} />
       </header>
       <AvatarPicker value={me.avatar} />
@@ -63,6 +68,11 @@ export default async function Page() {
             );
           })}
         </ul>
+      </section>
+      <section className="mt-8">
+        <h2 className="text-2xl">Titres et cadres</h2>
+        {rewards.length ? <RewardPicker rewards={rewards} title={me.title} frame={me.frame} />
+          : <p className="mt-2 text-cendre">Cinq jours actifs dans la semaine ouvrent un coffre. Tu y gagneras un titre ou un cadre.</p>}
       </section>
       <section id="preuves" className="mt-8">
         <h2 className="text-2xl">Tes dernières preuves</h2>

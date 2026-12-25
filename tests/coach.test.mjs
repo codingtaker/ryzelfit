@@ -216,7 +216,7 @@ await as(B, `select clear_pain('squats')`);
 const LD = Object.fromEntries((await q(`select * from exercise_limits where level='debutant'`)).map((x) => [x.exercise_id, x]));
 await save(b.program, mk([2, 5], ["squats", "marche", "etirements"], LD));
 assert.equal((await as(B, "select * from open_day()"))[0].program_day, 1);
-assert.equal((await q("select count(*)::int n from quests where user_id=$1 and quest_date=private.today($1)", [B]))[0].n, 0);
+assert.equal((await q("select count(*)::int n from quests where user_id=$1 and quest_date=private.today($1) and source='programme'", [B]))[0].n, 0);
 assert.ok((await q("select private.today($1)=any(private.rest_days($1)) r", [B]))[0].r);
 ok("jour 1 en repos choisi par l IA");
 // toutes les limites couvrent les programmes types

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { QuestCard } from "@/components/quest-card";
+import { Chest } from "@/components/motivation";
 import { InstallCard } from "@/components/install";
 import { SaveDay } from "@/components/outbox";
 import { FlameStatus } from "@/components/flame-status";
@@ -16,7 +17,7 @@ export default async function Page() {
   await refreshRaids();
   await supabase.rpc("claim_badges");
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
-  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }] = await Promise.all([
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }] = await Promise.all([
     getFriends(),
     supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
       .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
@@ -26,6 +27,8 @@ export default async function Page() {
     supabase.from("user_badges").select("badge").eq("user_id", me.id).is("seen_at", null),
     supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", me.id),
     supabase.from("raids").select(RAID_FIELDS).eq("status", "en_cours").returns<Raid[]>(),
+    supabase.rpc("my_nudges").returns<string[]>(),
+    supabase.rpc("chest_status").single<{ days: number; ready: boolean; opened: boolean }>(),
   ]);
   if (error) throw new Error(error.message);
 
@@ -34,20 +37,28 @@ export default async function Page() {
   // Preuve refusée ou retirée : un second essai, jusqu'au lendemain.
   const canRetry = (q: Quest) => (q.status === "refusee" || q.status === "a_faire") && tries?.filter((t) => t.quest_id === q.id).length === 1;
 
-  const today = data.filter((q) => q.quest_date === day.today);
+  // Une quête surprise manquée disparaît, sans trace ni reproche.
+  const missed = (q: Quest) => q.status === "a_faire" && !!q.expires_at && Date.parse(q.expires_at) < Date.now() && !canRetry(q);
+  const today = data.filter((q) => q.quest_date === day.today && !missed(q));
   const late = data.filter((q) => q.quest_date === yesterday && canRetry(q));
   const soon = data.filter((q) => q.quest_date > day.today);
   const names = Object.fromEntries(friends.map((f) => [f.id, f.username!]));
   const programme = today.filter((q) => q.source === "programme");
-  const extra = today.filter((q) => q.source !== "programme");
+  const surprise = today.filter((q) => q.source === "surprise");
+  const back = today.filter((q) => q.source === "retour");
+  const extra = today.filter((q) => q.source === "perso" || q.source === "ami");
+  const callers = nudges as string[] | null;
   // Un équipier qui a refusé voit encore le raid en base, mais il n'y joue pas.
   const raid = raids?.find((r) => r.raid_members.some((m) => m.user_id === me.id && m.answer === "accepte"));
   const xp = fresh?.xp ?? me.xp;
-  const done = today.length > 0 && today.every((q) => q.status === "validee" || q.status === "en_attente");
+  const closing = new Intl.DateTimeFormat("fr-FR", { timeZone: me.timezone, hour: "2-digit", minute: "2-digit" });
+  const planned = today.filter((q) => q.source !== "surprise");
+  const done = planned.length > 0 && planned.every((q) => q.status === "validee" || q.status === "en_attente");
 
   const canFilm = (q: Quest) => friends.length > 0 && (q.status === "a_faire" || canRetry(q));
   const card = (q: Quest) => (
     <QuestCard key={q.id} quest={q} canFilm={canFilm(q)}
+      note={q.source === "surprise" && q.status === "a_faire" ? `Double XP, jusqu'à ${closing.format(new Date(q.expires_at!))}` : q.source === "retour" && q.status !== "validee" ? "30 XP de bonus" : undefined}
       from={q.source === "ami" ? names[q.created_by ?? ""] ?? "un ami" : undefined} />
   );
 
@@ -56,7 +67,7 @@ export default async function Page() {
       <header className="flex items-center justify-between gap-4">
         <div>
           <p className="text-cendre first-letter:uppercase">{longDate(day.today)}</p>
-          <h1 className="text-4xl">{programme.length ? "Tes quêtes du jour" : "Jour de repos"}</h1>
+          <h1 className="text-4xl">{programme.length ? "Tes quêtes du jour" : back.length ? "On reprend en douceur" : "Jour de repos"}</h1>
         </div>
         <RankSigil xp={xp} />
       </header>
@@ -66,7 +77,7 @@ export default async function Page() {
 
       <SaveDay day={{
         userId: me.id, date: day.today, timezone: me.timezone, gesture: day.gesture, friends: friends.map((f) => ({ id: f.id, name: f.username! })),
-        quests: [...late, ...today].filter(canFilm).map((q) => ({ id: q.id, title: q.title, goal: goal(q), unit: q.unit, total: q.sets * q.target, instruction: q.instruction })),
+        quests: [...late, ...today].filter((q) => canFilm(q) && q.source !== "surprise").map((q) => ({ id: q.id, title: q.title, goal: goal(q), unit: q.unit, total: q.sets * q.target, instruction: q.instruction })),
       }} />
 
       {friends.length === 0 && (
@@ -74,6 +85,25 @@ export default async function Page() {
           <h2 className="text-2xl">Il te manque un allié</h2>
           <p className="my-2">C'est lui qui valide tes vidéos. Invite un ami pour pouvoir te filmer.</p>
           <Link className="btn btn-braise mt-1" href="/allies">Inviter un ami</Link>
+        </section>
+      )}
+
+      {!!callers?.length && !flames.get(me.id)!.done_today && (
+        <p role="status" className="mt-6 border-l-4 border-braise pl-4 text-xl"><b>{callers.join(", ")}</b> {callers.length > 1 ? "te donnent" : "te donne"} un coup de coude.</p>
+      )}
+
+      {surprise.length > 0 && (
+        <section className="mt-8 grid gap-3">
+          <h2 className="text-2xl">Quête surprise</h2>
+          {surprise.map(card)}
+        </section>
+      )}
+
+      {back.length > 0 && (
+        <section className="mt-8 grid gap-3">
+          <h2 className="text-2xl">Content de te revoir</h2>
+          <p>Une seule série, toute légère, pour reprendre. Le reste peut attendre.</p>
+          {back.map(card)}
         </section>
       )}
 
@@ -90,8 +120,10 @@ export default async function Page() {
       <section className="mt-4 grid gap-3" aria-label="Programme du jour">
         {done && <p className="text-xl text-mousse">Tu as tout fait pour aujourd'hui.</p>}
         {programme.length ? programme.map(card)
-          : <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}
+          : !back.length && <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}
       </section>
+
+      {chest && <Chest {...chest} avatar={me.avatar} />}
 
       <InstallCard />
 
