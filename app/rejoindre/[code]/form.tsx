@@ -10,7 +10,7 @@ export function JoinForm({ code }: { code: string }) {
     <form action={action} className="grid gap-4">
       <input type="hidden" name="code" value={code} />
       <Message result={result} />
-      <Submit>Devenir alliés</Submit>
+      <Submit>Envoyer ma demande</Submit>
     </form>
   );
 }

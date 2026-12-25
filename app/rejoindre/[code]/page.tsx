@@ -15,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
   else {
     const id = await getUserId();
     const { data: me } = id ? await supabase.from("profiles").select("onboarded_at").eq("id", id).single() : { data: null };
-    if (!id) action = <Link className="btn btn-braise" href={`/connexion?next=${here}`}>Se connecter pour accepter</Link>;
+    if (!id) action = <Link className="btn btn-braise" href={`/connexion?next=${here}`}>Se connecter</Link>;
     else if (!me?.onboarded_at) action = <Link className="btn btn-braise" href={`/bienvenue?next=${here}`}>Créer mon personnage</Link>;
     else action = <JoinForm code={code} />;
   }
@@ -24,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
       <Logo />
       <h1 className="text-4xl">{host ? `${host} t'attend pour s'entraîner` : "Ce lien ne marche plus"}</h1>
       <p className="text-cendre">{host
-        ? "Devenez alliés : vous vous envoyez des quêtes et vous validez vos preuves en vidéo."
+        ? `Entre alliés, on s'envoie des quêtes et on valide ses preuves en vidéo. ${host} devra accepter ta demande.`
         : "Demande un nouveau lien d'invitation à ton ami."}</p>
       {action}
     </main>

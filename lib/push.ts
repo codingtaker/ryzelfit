@@ -9,6 +9,7 @@ type Claim = { message: string; player: string } & (
   | { topic: "quetes"; details: { nombre: number } }
   | { topic: "preuve"; details: { de: string[]; nombre: number; versus: boolean } }
   | { topic: "defi"; details: { de: string[]; nombre: number; raid?: boolean } }
+  | { topic: "ami"; details: { de: string[]; accepte: boolean } }
   | { topic: "surprise"; details: { titre: string; xp: number; minutes: number } }
   | { topic: "coup"; details: { de: string[] } }
   | { topic: "flamme"; details: { jours: number; joker: boolean } }
@@ -41,6 +42,13 @@ function write(claim: Claim): { push: Push; ttl: number } {
       return { ttl: 24 * HOUR, push: {
         title: n > 1 ? `${n} défis t'attendent` : `${de[0]} ${raid ? "t'appelle en raid" : "te défie"}`, body: n > 1 ? `De ${names(de)}. Réponds dans l'Arène.` : "Tu as 48 heures pour répondre.",
         url: "/arene", tag: "defi" } };
+    }
+    case "ami": {
+      const { de, accepte } = claim.details;
+      const who = de.length > 2 ? `${de[0]} et ${de.length - 1} autres joueurs` : names(de);
+      return { ttl: 24 * HOUR, push: accepte
+        ? { title: `${who} ${de.length > 1 ? "ont" : "a"} accepté ta demande`, body: "Vous êtes alliés. Envoie une première quête.", url: "/allies", tag: "ami" }
+        : { title: `${who} ${de.length > 1 ? "veulent" : "veut"} devenir ton allié`, body: "Accepte ou refuse la demande.", url: "/allies", tag: "ami" } };
     }
     case "surprise": {
       const { titre, xp, minutes } = claim.details;

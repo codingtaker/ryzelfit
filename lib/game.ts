@@ -7,6 +7,7 @@ export type Quest = {
   title: string; instruction: string | null; sets: number; target: number; unit: Unit;
   xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null; expires_at: string | null;
 };
+export type FriendRequest = { player: string; username: string; avatar: string; level: Profile["level"]; sent: boolean };
 export type Reward = { id: string; kind: "titre" | "cadre"; name: string };
 export type Profile = {
   id: string; username: string | null; level: Level; timezone: string; xp: number; onboarded_at: string | null; avatar: string; title: string | null; frame: string | null;

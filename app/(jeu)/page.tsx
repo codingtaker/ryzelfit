@@ -8,7 +8,7 @@ import { NewBadges } from "@/components/badges";
 import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RankSigil, XpWick } from "@/components/sigils";
 import { goal, longDate, RAID_FIELDS, type Quest, type Raid } from "@/lib/game";
-import { getFlames, getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
+import { getFlames, getFriends, getRequests, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 import { pushConfigured } from "@/lib/push";
 
 export default async function Page() {
@@ -42,6 +42,8 @@ export default async function Page() {
   const today = data.filter((q) => q.quest_date === day.today && !missed(q));
   const late = data.filter((q) => q.quest_date === yesterday && canRetry(q));
   const soon = data.filter((q) => q.quest_date > day.today);
+  const requests = await getRequests();
+  const asking = requests.find((r) => !r.sent), asked = requests.find((r) => r.sent);
   const names = Object.fromEntries(friends.map((f) => [f.id, f.username!]));
   const programme = today.filter((q) => q.source === "programme");
   const surprise = today.filter((q) => q.source === "surprise");
@@ -82,9 +84,10 @@ export default async function Page() {
 
       {friends.length === 0 && (
         <section className="mt-8 border-l-4 border-braise pl-4">
-          <h2 className="text-2xl">Il te manque un allié</h2>
-          <p className="my-2">C'est lui qui valide tes vidéos. Invite un ami pour pouvoir te filmer.</p>
-          <Link className="btn btn-braise mt-1" href="/allies">Inviter un ami</Link>
+          <h2 className="text-2xl">{asking ? `${asking.username} veut devenir ton allié` : asked ? `Demande envoyée à ${asked.username}` : "Il te manque un allié"}</h2>
+          <p className="my-2">{asking ? "Accepte sa demande : vous validerez vos vidéos l'un de l'autre."
+            : asked ? "Dès que vous serez alliés, tu pourras te filmer." : "C'est lui qui valide tes vidéos. Invite un ami pour pouvoir te filmer."}</p>
+          <Link className="btn btn-braise mt-1" href="/allies">{asking ? "Répondre à sa demande" : asked ? "Voir ma demande" : "Inviter un ami"}</Link>
         </section>
       )}
 
