@@ -80,7 +80,7 @@ ok("ni preuve jugée, ni preuve expirée, ni quêtes l'après-midi");
 const [v] = await as(B, `select propose_versus($1,'squats','brut',1::smallint,'') id`, [A]);
 m = await claim([A]);
 assert.equal(m[0].topic, "defi");
-assert.deepEqual(m[0].details, { de: ["Beta"], nombre: 1 });
+assert.deepEqual(m[0].details, { de: ["Beta"], nombre: 1, raid: false });
 await push(B);
 assert.ok(!(await claim([B])).some((x) => x.topic === "defi"));
 ok("défi reçu, pas défi envoyé");

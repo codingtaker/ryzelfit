@@ -2,17 +2,19 @@ import Link from "next/link";
 import { QuestCard } from "@/components/quest-card";
 import { FlameStatus } from "@/components/flame-status";
 import { NewBadges } from "@/components/badges";
+import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RankSigil, XpWick } from "@/components/sigils";
-import { longDate, type Quest } from "@/lib/game";
-import { getFlames, getFriends, openDay, refreshVersus, requirePlayer } from "@/lib/player";
+import { longDate, RAID_FIELDS, type Quest, type Raid } from "@/lib/game";
+import { getFlames, getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 import { pushConfigured } from "@/lib/push";
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const [day] = await Promise.all([openDay(), refreshVersus()]);
+  await refreshRaids();
   await supabase.rpc("claim_badges");
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
-  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }] = await Promise.all([
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }] = await Promise.all([
     getFriends(),
     supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
       .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
@@ -21,6 +23,7 @@ export default async function Page() {
     getFlames(),
     supabase.from("user_badges").select("badge").eq("user_id", me.id).is("seen_at", null),
     supabase.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("user_id", me.id),
+    supabase.from("raids").select(RAID_FIELDS).eq("status", "en_cours").returns<Raid[]>(),
   ]);
   if (error) throw new Error(error.message);
 
@@ -34,6 +37,8 @@ export default async function Page() {
   const names = Object.fromEntries(friends.map((f) => [f.id, f.username!]));
   const programme = today.filter((q) => q.source === "programme");
   const extra = today.filter((q) => q.source !== "programme");
+  // Un équipier qui a refusé voit encore le raid en base, mais il n'y joue pas.
+  const raid = raids?.find((r) => r.raid_members.some((m) => m.user_id === me.id && m.answer === "accepte"));
   const xp = fresh?.xp ?? me.xp;
   const done = today.length > 0 && today.every((q) => q.status === "validee" || q.status === "en_attente");
 
@@ -78,6 +83,16 @@ export default async function Page() {
         {programme.length ? programme.map(card)
           : <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}
       </section>
+
+      {raid && (
+        <section className="mt-8">
+          <h2 className="text-2xl">Raid en cours</h2>
+          <article className="contrat mt-3 grid gap-3 p-5">
+            <div><h3 className="text-2xl">{raid.raid_bosses.name}</h3><RaidDeadline raid={raid} timezone={me.timezone} /></div>
+            <RaidScore raid={raid} me={me.id} />
+          </article>
+        </section>
+      )}
 
       {extra.length > 0 && (
         <section className="mt-8 grid gap-3"><h2 className="text-2xl">Quêtes entre amis et perso</h2>{extra.map(card)}</section>
