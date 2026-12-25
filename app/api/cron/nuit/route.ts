@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
-import { createClient } from "@supabase/supabase-js";
 import { prepareNight } from "@/lib/coach";
-import { SUPABASE_URL } from "@/lib/env";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { eraseVideos } from "@/lib/videos";
 
 export const maxDuration = 60;
 
@@ -16,31 +16,38 @@ function authorized(request: Request) {
 }
 
 // Chaque nuit : valide les preuves sans réponse, puis efface les vidéos jugées depuis 24 h
-// (ou vieilles de 3 jours). C'est ce qui garde le stockage dans l'offre gratuite.
+// (ou vieilles de 3 jours), les vidéos retirées et celles des comptes effacés. C'est ce qui garde le stockage dans l'offre gratuite.
 // Enfin, le coach IA prépare les semaines qui commencent.
 export async function GET(request: Request) {
   if (!authorized(request)) return new Response("Accès refusé", { status: 401 });
-  const admin = createClient(SUPABASE_URL, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
+  const admin = supabaseAdmin();
 
   const { data: settled, error } = await admin.rpc("settle_expired_proofs");
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
   const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
-  const expired = `reviewed_at.lt.${ago(24)},created_at.lt.${ago(72)}`;
+  const expired = `reviewed_at.lt.${ago(24)},created_at.lt.${ago(72)},status.eq.retiree`;
   let purged = 0;
-  for (const table of ["proofs", "challenge_proofs"]) {
+  for (const table of ["proofs", "challenge_proofs"] as const) {
     for (;;) {
       const { data: old, error: e1 } = await admin.from(table).select("id, path")
         .is("purged_at", null).or(expired).limit(100);
       if (e1) return Response.json({ error: e1.message, settled, purged }, { status: 500 });
       if (!old.length) break;
-      const { error: e2 } = await admin.storage.from("preuves").remove(old.map((p) => p.path));
-      if (e2) return Response.json({ error: e2.message, settled, purged }, { status: 500 });
-      const { error: e3 } = await admin.from(table)
-        .update({ purged_at: new Date().toISOString() }).in("id", old.map((p) => p.id));
-      if (e3) return Response.json({ error: e3.message, settled, purged }, { status: 500 });
+      try { await eraseVideos(admin, table, old); }
+      catch (e) { return Response.json({ error: e instanceof Error ? e.message : "Vidéos non effacées", settled, purged }, { status: 500 }); }
       purged += old.length;
     }
+  }
+  for (;;) {
+    const { data: trash, error: e1 } = await admin.from("video_trash").select("path").limit(100);
+    if (e1) return Response.json({ error: e1.message, settled, purged }, { status: 500 });
+    if (!trash.length) break;
+    const paths = trash.map((t) => t.path);
+    const { error: e2 } = await admin.storage.from("preuves").remove(paths);
+    const { error: e3 } = e2 ? { error: e2 } : await admin.from("video_trash").delete().in("path", paths);
+    if (e3) return Response.json({ error: e3.message, settled, purged }, { status: 500 });
+    purged += paths.length;
   }
   return Response.json({ settled, purged, coach: await prepareNight() });
 }

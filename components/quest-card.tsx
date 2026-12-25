@@ -16,7 +16,7 @@ export function QuestCard({ quest: q, canFilm, from }: { quest: Quest; canFilm: 
         </div>
         <Seal status={q.status} />
       </div>
-      {q.status === "refusee" && <p className="mt-2 text-sang">{canFilm ? "Preuve refusée. Il te reste un essai." : "Preuve refusée deux fois."}</p>}
+      {q.status === "refusee" && <p className="mt-2 text-sang">{canFilm ? "Preuve refusée. Il te reste un essai." : "Plus d'essai possible pour cette quête."}</p>}
       {q.status === "en_attente" && <p className="mt-2 text-cendre">Ton ami a 24 heures pour regarder ta vidéo.</p>}
       {q.instruction && canFilm && <p className="mt-2 text-cendre">{q.instruction}</p>}
       {(canFilm || (q.source !== "programme" && q.status === "a_faire")) && (

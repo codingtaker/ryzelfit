@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les sept fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les huit fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -30,7 +30,17 @@ Les navigateurs n'ouvrent la caméra qu'en HTTPS (ou sur `localhost`). Sur tél�
 
 Crée un projet Vercel et ajoute-lui les variables de `.env.example`. `vercel.json` lance chaque nuit `/api/cron/nuit`, qui valide les preuves sans réponse depuis 24 h, clôt les versus finis et efface les vidéos jugées depuis plus de 24 h et prépare les semaines du coach IA.
 
-L'envoi d'e-mails intégré à Supabase est très limité. Avant d'ouvrir à d'autres joueurs, branche un service SMTP.
+### E-mails, sans nom de domaine
+
+L'envoi intégré à Supabase n'écrit qu'aux membres de ton organisation, deux fois par heure. Une adresse Gmail le remplace gratuitement.
+
+1. Crée une adresse Gmail réservée à l'application : les joueurs la verront. Active la validation en deux étapes, puis crée un mot de passe d'application sur https://myaccount.google.com/apppasswords
+2. Dans Supabase, **Authentication > Email > SMTP Settings**, active le SMTP : hôte `smtp.gmail.com`, port `465`, utilisateur et expéditeur : l'adresse Gmail, nom `RYZELFit`, mot de passe : celui de l'application, sans espaces.
+3. Une fois ce code en ligne, dans **Authentication > Email > Templates**, colle `supabase/templates/confirmation.html` dans « Confirm signup » (objet : « Confirme ton adresse RYZELFit ») et `recovery.html` dans « Reset password » (objet : « Nouveau mot de passe RYZELFit »).
+
+Ces liens passent par `/auth/callback`, qui doit figurer dans les Redirect URLs. Le mot de passe d'application reste dans Supabase : ni le code ni Vercel n'en ont besoin.
+
+Avec un nom de domaine, Resend prend le relais : vérifie le domaine chez eux, puis mets hôte `smtp.resend.com`, port `465`, utilisateur `resend`, mot de passe : la clé Resend. Le reste ne change pas.
 
 ### Vérifications et déploiement automatiques
 
@@ -50,6 +60,10 @@ Sans `VERCEL_PROJECT_ID`, le déploiement est ignoré.
 ## Raids
 
 De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuve validée, quête ou versus, lui retire des points de vie. Points par jour et par niveau : table `raid_levels`. Difficulté des boss : table `raid_bosses`, colonne `factor`.
+
+## Vie privée
+
+Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves se retirent depuis le profil. La base décide (`block_player`, `withdraw_proof`, déclencheur `close_account`), le site efface les vidéos avec `SUPABASE_SECRET_KEY`, et la tâche de nuit rattrape les échecs.
 
 ## Coach IA
 

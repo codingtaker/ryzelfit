@@ -1,7 +1,6 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
 import { sendNotification, WebPushError } from "web-push";
-import { SUPABASE_URL } from "@/lib/env";
+import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 
 const SITE = "https://ryzelfit.vercel.app";
 const HOUR = 3600;
@@ -17,8 +16,6 @@ type Push = { title: string; body: string; url: string; tag: string };
 
 export const pushKey = () => process.env.VAPID_PUBLIC_KEY || null;
 export const pushConfigured = () => !!pushKey() && !!process.env.VAPID_PRIVATE_KEY && !!process.env.SUPABASE_SECRET_KEY;
-
-const admin = () => createClient(SUPABASE_URL, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
 const names = (list: string[]) =>
   list.length === 1 ? list[0] : list.length === 2 ? `${list[0]} et ${list[1]}` : `${list[0]} et ${list.length - 1} autres alliés`;

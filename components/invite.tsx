@@ -2,7 +2,7 @@
 
 import { QRCodeSVG } from "qrcode.react";
 import { useState, useTransition } from "react";
-import { removeFriend, renewInvite, type Result } from "@/app/actions";
+import { renewInvite, type Result } from "@/app/actions";
 import { Message } from "./ui";
 
 export function InviteBox({ url }: { url: string }) {
@@ -24,15 +24,5 @@ export function InviteBox({ url }: { url: string }) {
       <button className="lien justify-self-start text-cendre" disabled={pending} onClick={() => start(async () => setResult(await renewInvite()))}>Remplacer ce lien par un nouveau</button>
       <Message result={result} />
     </section>
-  );
-}
-
-export function RemoveFriend({ id, name }: { id: string; name: string }) {
-  const [pending, start] = useTransition();
-  return (
-    <button className="lien text-cendre" disabled={pending} aria-label={`Retirer ${name} de tes alliés`}
-      onClick={() => { if (confirm(`Retirer ${name} de tes alliés ?`)) start(async () => { const r = await removeFriend(id); if (r.error) alert(r.error); }); }}>
-      Retirer
-    </button>
   );
 }
