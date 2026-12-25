@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { QuestCard } from "@/components/quest-card";
+import { InstallCard } from "@/components/install";
+import { SaveDay } from "@/components/outbox";
 import { FlameStatus } from "@/components/flame-status";
 import { NewBadges } from "@/components/badges";
 import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RankSigil, XpWick } from "@/components/sigils";
-import { longDate, RAID_FIELDS, type Quest, type Raid } from "@/lib/game";
+import { goal, longDate, RAID_FIELDS, type Quest, type Raid } from "@/lib/game";
 import { getFlames, getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 import { pushConfigured } from "@/lib/push";
 
@@ -43,8 +45,9 @@ export default async function Page() {
   const xp = fresh?.xp ?? me.xp;
   const done = today.length > 0 && today.every((q) => q.status === "validee" || q.status === "en_attente");
 
+  const canFilm = (q: Quest) => friends.length > 0 && (q.status === "a_faire" || canRetry(q));
   const card = (q: Quest) => (
-    <QuestCard key={q.id} quest={q} canFilm={friends.length > 0 && (q.status === "a_faire" || canRetry(q))}
+    <QuestCard key={q.id} quest={q} canFilm={canFilm(q)}
       from={q.source === "ami" ? names[q.created_by ?? ""] ?? "un ami" : undefined} />
   );
 
@@ -60,6 +63,11 @@ export default async function Page() {
       <div className="mt-5"><XpWick xp={xp} /></div>
       <FlameStatus flame={flames.get(me.id)!} rest={!programme.length} />
       {!!badges?.length && <NewBadges ids={badges.map((b) => b.badge)} />}
+
+      <SaveDay day={{
+        userId: me.id, date: day.today, timezone: me.timezone, gesture: day.gesture, friends: friends.map((f) => ({ id: f.id, name: f.username! })),
+        quests: [...late, ...today].filter(canFilm).map((q) => ({ id: q.id, title: q.title, goal: goal(q), unit: q.unit, total: q.sets * q.target, instruction: q.instruction })),
+      }} />
 
       {friends.length === 0 && (
         <section className="mt-8 border-l-4 border-braise pl-4">
@@ -84,6 +92,8 @@ export default async function Page() {
         {programme.length ? programme.map(card)
           : <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}
       </section>
+
+      <InstallCard />
 
       {raid && (
         <section className="mt-8">

@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les huit fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les neuf fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -64,6 +64,13 @@ De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuv
 ## Vie privée
 
 Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves se retirent depuis le profil. La base décide (`block_player`, `withdraw_proof`, déclencheur `close_account`), le site efface les vidéos avec `SUPABASE_SECRET_KEY`, et la tâche de nuit rattrape les échecs.
+
+## Hors ligne et envois coupés
+
+- Chaque vidéo est gardée sur le téléphone (IndexedDB, `lib/outbox.ts`) jusqu'à ce que la preuve soit enregistrée. L'envoi reprend quand l'application est ouverte et que le réseau revient. La base reconnaît une vidéo déjà reçue : jamais de doublon.
+- `public/sw.js` garde la page `/hors-ligne`. Elle montre les quêtes du jour déjà chargées et permet de se filmer. Aucune page de joueur n'est mise en cache.
+- La règle du jour ne change pas : une vidéo envoyée après minuit est refusée, sauf second essai.
+- La déconnexion efface tout cela du téléphone, après un avertissement s'il reste une vidéo.
 
 ## Coach IA
 

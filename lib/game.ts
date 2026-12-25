@@ -8,8 +8,18 @@ export type Quest = {
   xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null;
 };
 export type Profile = {
-  id: string; username: string | null; level: Level; timezone: string; xp: number; onboarded_at: string | null;
+  id: string; username: string | null; level: Level; timezone: string; xp: number; onboarded_at: string | null; avatar: string;
 };
+
+/** Mêmes listes que la contrainte de profiles.avatar. */
+export const AVATAR_MARKS = [
+  { id: "flamme", name: "Flamme" }, { id: "epee", name: "Épée" }, { id: "bouclier", name: "Bouclier" }, { id: "marteau", name: "Marteau" },
+  { id: "montagne", name: "Montagne" }, { id: "eclair", name: "Éclair" }, { id: "etoile", name: "Étoile" }, { id: "lune", name: "Lune" },
+];
+export const AVATAR_COLORS = [
+  { id: "braise", name: "Braise", value: "#e8242e" }, { id: "laiton", name: "Laiton", value: "#dcb562" },
+  { id: "mousse", name: "Mousse", value: "#9cc682" }, { id: "ciel", name: "Ciel", value: "#8fbfe0" },
+];
 
 export const RANKS = [
   { letter: "E", xp: 0 }, { letter: "D", xp: 300 }, { letter: "C", xp: 1000 },

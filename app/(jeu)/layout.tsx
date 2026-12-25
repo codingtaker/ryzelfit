@@ -1,4 +1,5 @@
 import { Nav } from "@/components/nav";
+import { Outbox } from "@/components/outbox";
 import { RefreshOnFocus } from "@/components/ui";
 import { requirePlayer } from "@/lib/player";
 
@@ -14,7 +15,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   ]);
   return (
     <>
-      <main className="mx-auto max-w-lg px-5 pb-28 pt-6">{children}</main>
+      <main className="mx-auto max-w-lg px-5 pb-28 pt-6"><Outbox userId={me.id} />{children}</main>
       <Nav allies={proofs.count ?? 0} arena={(versusProofs.count ?? 0) + (invitations.count ?? 0) + (calls.count ?? 0)} />
       <RefreshOnFocus />
     </>
