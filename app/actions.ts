@@ -112,6 +112,7 @@ export async function createQuests(_: Result, form: FormData): Promise<Result> {
     p_unit: text(form, "unit"), p_level: text(form, "level"), p_dates: dates,
   });
   if (error) return explain(error);
+  after(() => sendNotifications(form.getAll("for").map(String)));
   revalidatePath("/", "layout");
   redirect("/");
 }

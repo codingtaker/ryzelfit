@@ -86,6 +86,45 @@ assert.ok(!(await claim([B])).some((x) => x.topic === "defi"));
 ok("défi reçu, pas défi envoyé");
 await as(A, "select answer_versus($1,true)", [v.id]);
 
+// Quête d'un allié : une seule annonce, même sur plusieurs dates
+await reset();
+const send = async (from, to, title, days) => {
+  const [{ dates }] = await q("select array(select (private.today($1)+d)::text from unnest($2::int[]) d) dates", [to, days]);
+  return as(from, "select create_quests(array[$1::uuid],$2,3::smallint,10::smallint,'reps','debutant',$3::date[])", [to, title, dates]);
+};
+await send(A, A, "Pour moi", [0]);
+assert.equal((await claim([A])).length, 0);
+await send(B, A, "Pompes", [0, 2, 4]);
+m = await claim([A]);
+assert.equal(m[0].topic, "quete_ami");
+assert.deepEqual(m[0].details, { de: ["Beta"], nombre: 1, titre: "Pompes", aujourdhui: true });
+assert.equal((await claim([A])).length, 0);
+await reset();
+await q("update quests set status='validee' where title='Pompes'");
+await send(B, A, "Gainage", [3]); await send(C, A, "Fentes", [1]);
+await as(A, "select save_notification_settings(true,true,true,false,22::smallint,7::smallint)");
+assert.equal((await claim([A])).length, 0);
+await as(A, "select save_notification_settings(true,true,true,true,22::smallint,7::smallint)");
+m = await claim([A]);
+assert.deepEqual(m[0].details, { de: ["Beta", "Gamma"], nombre: 2, titre: "Fentes", aujourdhui: false });
+ok("quête d'un allié annoncée une fois, pas la sienne");
+await reset();
+await q("delete from quests where source='ami' or title='Pour moi'");
+
+// Boss presque vaincu
+const [raid] = await q("insert into raids(created_by,boss_id,days,status,hp,damage,starts_at,ends_at) values($1,'golem',3,'en_cours',1000,799,now(),now()+interval '3 days') returning id", [B]);
+await q("insert into raid_members(raid_id,user_id,username,answer,daily) values($1,$2,'Beta','accepte',55),($1,$3,'Alpha','accepte',55),($1,$4,'Gamma','refuse',55)", [raid.id, B, A, C]);
+await push(C, "telC");
+assert.equal((await claim([A])).length, 0);
+await q("update raids set damage=881 where id=$1", [raid.id]);
+m = await claim([A]);
+assert.equal(m[0].topic, "boss");
+assert.deepEqual(m[0].details, { boss: "Le Golem de basalte", reste: 12 });
+assert.equal((await claim([A])).length, 0);
+assert.ok(!(await claim([C])).some((x) => x.topic === "boss"));
+ok("boss presque vaincu, une fois, pour l'équipe seulement");
+await q("delete from raids"); await q("delete from push_subscriptions where endpoint like '%telC'");
+
 // Heures calmes : le message attend, il n'est pas perdu
 await reset();
 const waiting = await proof(B, A);
