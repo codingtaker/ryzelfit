@@ -15,6 +15,13 @@ export async function proxy(request: NextRequest) {
     url.pathname = "/auth/callback";
     return NextResponse.redirect(url);
   }
+  // Même cas pour nos e-mails : le jeton se retrouve collé à l'adresse d'accueil, sans « ? ».
+  if (request.nextUrl.pathname.startsWith("/&token_hash=")) {
+    const url = request.nextUrl.clone();
+    url.search = url.pathname.slice(2);
+    url.pathname = "/auth/confirmer";
+    return NextResponse.redirect(url);
+  }
   let response = NextResponse.next({ request });
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {

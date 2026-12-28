@@ -400,7 +400,13 @@ export async function confirmEmail(form: FormData): Promise<void> {
   const supabase = await supabaseServer();
   const recovery = form.get("type") === "recovery";
   const { error } = await supabase.auth.verifyOtp({ type: recovery ? "recovery" : "email", token_hash: text(form, "token_hash") });
-  if (error) redirect("/connexion?erreur=lien");
+  if (error) {
+    console.warn("Confirmation refusée :", error.code ?? error.name);
+    // Lien ouvert deux fois : la première a déjà connecté la personne.
+    const { data } = await supabase.auth.getClaims();
+    if (data?.claims) redirect(safeNext(form.get("next")));
+    redirect(`/connexion?erreur=${recovery ? "lien" : "confirmation"}&next=${encodeURIComponent(safeNext(form.get("next")))}`);
+  }
   revalidatePath("/", "layout");
   redirect(recovery ? "/mot-de-passe" : safeNext(form.get("next")));
 }
