@@ -16,6 +16,11 @@ const TITLE: Record<Mode, { title: string; hint: string }> = {
   oubli: { title: "Mot de passe oublié", hint: "Donne ton e-mail, on t'envoie un lien pour en choisir un nouveau." },
 };
 
+const LINK_ERROR = {
+  lien: "Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur. Recommence.",
+  confirmation: "Ce lien a expiré ou a déjà servi. Connecte-toi : si ton adresse n'est pas encore confirmée, tu pourras demander un nouvel e-mail.",
+};
+
 function explain(code?: string) {
   switch (code) {
     case "invalid_credentials": return "E-mail ou mot de passe incorrect.";
@@ -26,13 +31,13 @@ function explain(code?: string) {
   }
 }
 
-export function LoginForm({ next, linkError }: { next: string; linkError: boolean }) {
+export function LoginForm({ next, linkError }: { next: string; linkError: keyof typeof LINK_ERROR | null }) {
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("connexion");
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [verify, setVerify] = useState<{ justSent: boolean } | null>(null);
-  const [result, setResult] = useState<Result>(linkError ? { error: "Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur. Recommence." } : {});
+  const [result, setResult] = useState<Result>(linkError ? { error: LINK_ERROR[linkError] } : {});
 
   // La connexion a pu aboutir dans une autre fenêtre de l'application : le serveur mène alors à la suite.
   useEffect(() => {

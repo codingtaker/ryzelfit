@@ -15,7 +15,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ n
       </header>
       {compte === "efface" && <p role="status" className="border-l-4 border-mousse pl-3">Ton compte et tes vidéos sont effacés. Merci d'avoir joué.</p>}
       {compte === "efface" && <ForgetDevice />}
-      <LoginForm next={safeNext(next)} linkError={erreur === "lien"} />
+      <LoginForm next={safeNext(next)} linkError={erreur === "lien" || erreur === "confirmation" ? erreur : null} />
       <p className="text-cendre">En créant un compte, tu confirmes avoir 16 ans ou plus et tu acceptes les <Link className="lien" href="/conditions">conditions d'utilisation</Link> et la <Link className="lien" href="/politique">politique de confidentialité</Link>.</p>
     </main>
   );

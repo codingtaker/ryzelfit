@@ -2,11 +2,13 @@ import { confirmEmail } from "@/app/actions";
 import { Logo } from "@/components/logo";
 import { Submit } from "@/components/ui";
 import { safeNext } from "@/lib/game";
+import { AutoConfirm } from "./auto";
 
 export const metadata = { referrer: "no-referrer" as const };
 
-// Un bouton plutôt qu'une validation à l'ouverture : les messageries visitent les liens
-// pour les analyser, et le lien ne sert qu'une fois.
+// Les messageries visitent les liens pour les analyser, et le lien ne sert qu'une fois. Rien n'est donc
+// validé par la simple requête. L'inscription se confirme seule dans un vrai navigateur ; le mot de passe
+// oublié garde son bouton, car un lien consommé d'avance y serait perdu.
 export default async function Page({ searchParams }: { searchParams: Promise<{ token_hash?: string; type?: string; next?: string }> }) {
   const { token_hash, type, next } = await searchParams;
   const recovery = type === "recovery";
@@ -19,6 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
         <input type="hidden" name="token_hash" value={token_hash ?? ""} />
         <input type="hidden" name="type" value={recovery ? "recovery" : "email"} />
         <input type="hidden" name="next" value={safeNext(next)} />
+        {!recovery && token_hash && <AutoConfirm />}
         <Submit>{recovery ? "Continuer" : "Confirmer mon adresse"}</Submit>
       </form>
     </main>

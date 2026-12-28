@@ -13,7 +13,7 @@ Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.co
 1. Installe les dépendances : `npm install`
 2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les douze fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
-4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
+4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Après la mise en ligne, mets l'adresse publique en Site URL (`https://ryzelfit.vercel.app`) et ajoute `https://ryzelfit.vercel.app/auth/callback**` aux Redirect URLs. Sans cela, Supabase remplace l'adresse de retour et casse les liens des e-mails.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
 
 ### Connexion Google
