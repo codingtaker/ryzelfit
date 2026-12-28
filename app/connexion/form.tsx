@@ -6,6 +6,7 @@ import { PasswordField } from "@/components/password-field";
 import { Message } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Result } from "@/app/actions";
+import { VerifyEmail } from "./verify";
 
 type Mode = "connexion" | "inscription" | "oubli";
 const LABEL: Record<Mode, string> = { connexion: "Se connecter", inscription: "Créer mon compte", oubli: "Recevoir le lien" };
@@ -18,7 +19,6 @@ const TITLE: Record<Mode, { title: string; hint: string }> = {
 function explain(code?: string) {
   switch (code) {
     case "invalid_credentials": return "E-mail ou mot de passe incorrect.";
-    case "email_not_confirmed": return "Confirme d'abord ton adresse avec le lien reçu par e-mail.";
     case "user_already_exists": return "Un compte existe déjà avec cet e-mail. Connecte-toi.";
     case "weak_password": return "Ce mot de passe est trop faible. Choisis-en un plus long.";
     case "over_email_send_rate_limit": case "over_request_rate_limit": return "Trop d'essais. Attends quelques minutes.";
@@ -30,6 +30,8 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("connexion");
   const [busy, setBusy] = useState(false);
+  const [email, setEmail] = useState("");
+  const [verify, setVerify] = useState<{ justSent: boolean } | null>(null);
   const [result, setResult] = useState<Result>(linkError ? { error: "Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur. Recommence." } : {});
 
   // La connexion a pu aboutir dans une autre fenêtre de l'application : le serveur mène alors à la suite.
@@ -52,7 +54,12 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   }, []);
 
   const back = (to: string) => `${location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
-  const change = (m: Mode) => { setMode(m); setResult({}); };
+  const change = (m: Mode) => { setMode(m); setResult({}); setVerify(null); };
+
+  async function resend(): Promise<Result> {
+    const { error } = await supabaseBrowser().auth.resend({ type: "signup", email, options: { emailRedirectTo: back(next) } });
+    return error ? { error: explain(error.code) } : { ok: "Un nouvel e-mail vient de partir." };
+  }
 
   async function google() {
     setBusy(true);
@@ -69,6 +76,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
       return setResult({ error: "Les deux mots de passe ne sont pas identiques." });
     }
     const auth = supabaseBrowser().auth;
+    setEmail(email);
     setBusy(true);
     setResult({});
     if (mode === "oubli") {
@@ -78,13 +86,18 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
       const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: back(next) } });
       if (error) setResult({ error: explain(error.code) });
       else if (data.session) { router.push(next); router.refresh(); return; }
-      else setResult({ ok: "Compte créé. Ouvre le lien reçu par e-mail sur ce téléphone." });
+      else setVerify({ justSent: true });
     } else {
       const { error } = await auth.signInWithPassword({ email, password });
       if (!error) { router.push(next); router.refresh(); return; }
-      setResult({ error: explain(error.code) });
+      if (error.code === "email_not_confirmed") setVerify({ justSent: false });
+      else setResult({ error: explain(error.code) });
     }
     setBusy(false);
+  }
+
+  if (verify) {
+    return <VerifyEmail email={email} justSent={verify.justSent} resend={resend} onChange={() => change("inscription")} onLogin={() => change("connexion")} />;
   }
 
   return (
@@ -104,7 +117,7 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
       </div>
       <form onSubmit={submit} className="grid gap-4">
         <label className="grid gap-1">E-mail
-          <input className="champ" name="email" type="email" autoComplete="email" required />
+          <input className="champ" name="email" type="email" autoComplete="email" defaultValue={email} required />
         </label>
         {/* La clé vide les champs quand on change de formulaire. */}
         {mode === "connexion" && <PasswordField key="connexion" name="password" label="Mot de passe" />}
