@@ -10,10 +10,15 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(new URL(`/auth/confirmer${url.search}`, url.origin));
   }
   const code = url.searchParams.get("code");
+  const next = safeNext(url.searchParams.get("next"));
+  let reason = url.searchParams.get("error_code") ?? url.searchParams.get("error") ?? "sans code";
   if (code) {
     const supabase = await supabaseServer();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(safeNext(url.searchParams.get("next")), url.origin));
+    if (!error) return NextResponse.redirect(new URL(next, url.origin));
+    reason = error.code ?? error.name;
   }
-  return NextResponse.redirect(new URL("/connexion?erreur=lien", url.origin));
+  console.warn("Retour de connexion refusé :", reason.slice(0, 80));
+  // Si la session existe déjà, proxy.ts mène directement à la suite.
+  return NextResponse.redirect(new URL(`/connexion?erreur=lien&next=${encodeURIComponent(next)}`, url.origin));
 }
