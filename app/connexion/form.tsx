@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { PasswordField } from "@/components/password-field";
 import { Message } from "@/components/ui";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -31,6 +31,18 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
   const [mode, setMode] = useState<Mode>("connexion");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result>(linkError ? { error: "Ce lien a expiré, a déjà servi ou a été ouvert dans un autre navigateur. Recommence." } : {});
+
+  // La connexion a pu aboutir dans une autre fenêtre de l'application : le serveur mène alors à la suite.
+  useEffect(() => {
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      const { data } = await supabaseBrowser().auth.getSession();
+      if (data.session) router.refresh();
+    };
+    const timers = [1000, 4000].map((ms) => setTimeout(check, ms));
+    document.addEventListener("visibilitychange", check);
+    return () => { timers.forEach(clearTimeout); document.removeEventListener("visibilitychange", check); };
+  }, [router]);
 
   const back = (to: string) => `${location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
   const change = (m: Mode) => { setMode(m); setResult({}); };
