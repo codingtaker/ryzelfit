@@ -44,6 +44,13 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
     return () => { timers.forEach(clearTimeout); document.removeEventListener("visibilitychange", check); };
   }, [router]);
 
+  // Retour arrière depuis Google : la page revient telle quelle, bouton bloqué compris.
+  useEffect(() => {
+    const release = (e: PageTransitionEvent) => { if (e.persisted) setBusy(false); };
+    window.addEventListener("pageshow", release);
+    return () => window.removeEventListener("pageshow", release);
+  }, []);
+
   const back = (to: string) => `${location.origin}/auth/callback?next=${encodeURIComponent(to)}`;
   const change = (m: Mode) => { setMode(m); setResult({}); };
 
