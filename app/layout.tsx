@@ -1,4 +1,5 @@
 import { CAPTURE_INSTALL } from "@/components/install-capture";
+import { TapMark } from "@/components/tap-mark";
 import { ServiceWorker } from "@/components/service-worker";
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/texturina";
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#0d1b21", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="fr"><body><script dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL }} />{children}<ServiceWorker /></body></html>;
+  return <html lang="fr"><body><script dangerouslySetInnerHTML={{ __html: CAPTURE_INSTALL }} />{children}<ServiceWorker /><TapMark /></body></html>;
 }

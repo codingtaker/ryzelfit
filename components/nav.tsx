@@ -19,7 +19,7 @@ export function Nav({ allies, arena }: { allies: number; arena: number }) {
   useEffect(() => setTapped(null), [path]);
   const shown = tapped ?? path;
   return (
-    <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 border-t border-joint bg-nuit pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 border-t border-joint bg-nuit pb-[min(env(safe-area-inset-bottom),.75rem)]">
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((t) => {
           const active = shown === t.href;
