@@ -23,6 +23,28 @@ export async function eraseWithdrawn(user: string) {
   }
 }
 
+/** Garde une copie d'une vidéo signalée, que son auteur ne peut pas effacer. */
+export async function keepReported(report: string, source: string) {
+  const db = supabaseAdmin();
+  const path = `signalements/${report}${source.slice(source.lastIndexOf("."))}`;
+  const { error } = await db.storage.from("preuves").copy(source, path);
+  if (error) throw new Error(error.message);
+  const { error: e2 } = await db.from("reports").update({ path }).eq("id", report);
+  if (e2) throw new Error(e2.message);
+}
+
+/** Efface les copies de plus de trente jours. Le signalement, lui, reste. */
+export async function eraseOldReports(db: Db) {
+  const { data, error } = await db.from("reports").select("id, path").not("path", "is", null)
+    .lt("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).limit(100).returns<{ id: string; path: string }[]>();
+  if (error) throw new Error(error.message);
+  if (!data.length) return;
+  const { error: e2 } = await db.storage.from("preuves").remove(data.map((r) => r.path));
+  if (e2) throw new Error(e2.message);
+  const { error: e3 } = await db.from("reports").update({ path: null }).in("id", data.map((r) => r.id));
+  if (e3) throw new Error(e3.message);
+}
+
 /** Vide le dossier d'un joueur, envois jamais terminés compris. */
 export async function eraseFolder(user: string) {
   const bucket = supabaseAdmin().storage.from("preuves");

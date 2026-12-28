@@ -11,7 +11,7 @@ Next.js 16, TypeScript, Tailwind CSS 4, Supabase.
 Il faut Node.js 20.9 ou plus récent et un projet [Supabase](https://supabase.com).
 
 1. Installe les dépendances : `npm install`
-2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les onze fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
+2. Crée les tables. Dans Supabase, ouvre **SQL Editor** et exécute les douze fichiers de `supabase/migrations`, dans l'ordre. Avec la CLI : `npx supabase link` puis `npx supabase db push --remote`.
 3. Copie `.env.example` vers `.env.local` et remplis les clés Supabase, puis `CRON_SECRET`.
 4. Dans Supabase, **Authentication > URL Configuration** : mets `http://localhost:3000` en Site URL et ajoute `http://localhost:3000/auth/callback**` aux Redirect URLs. Fais de même avec ton domaine après la mise en ligne.
 5. Lance l'application : `npm run dev`, puis ouvre http://localhost:3000
@@ -64,6 +64,20 @@ De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuv
 ## Demandes d'ami
 
 Ouvrir un lien d'invitation envoie une demande, à accepter sur la page Alliés. Un refus n'est pas annoncé et tient sept jours. Si chacun ouvre le lien de l'autre, l'alliance est immédiate. Table `friend_requests`, lisible seulement par `friend_requests()`, pour ne pas révéler les refus.
+
+## Application Android
+
+Le dossier `android` ouvre le site en plein écran (Trusted Web Activity, généré par Bubblewrap). Une mise à jour du site n'oblige pas à renvoyer l'application sur le Play Store.
+
+1. `powershell -ExecutionPolicy Bypass -File android\construire.ps1` crée la clé d'envoi la première fois, puis le `.aab` signé, dans `Documents\RYZELFit`. La clé et son mot de passe ne vont jamais dans Git.
+2. Copier les empreintes SHA-256 dans `ANDROID_KEYS` (`lib/site.ts`) : celle de la clé d'envoi, et celle de Google (Play Console, signature d'application). Sans elles, une barre d'adresse s'affiche.
+3. Avant chaque nouvel envoi, augmenter `versionCode` et `versionName` dans `android/app/build.gradle`.
+
+Le projet a été adapté après génération (Gradle, signature, images) : ne pas lancer `bubblewrap update` sans relire les différences.
+
+## Signalements
+
+Le bouton « Signaler » se trouve sous chaque vidéo reçue et dans « Gérer », sur la page Alliés. À lire régulièrement : Supabase, table `reports` ; la copie de la vidéo est dans le stockage `preuves`, dossier `signalements`, pendant trente jours. Une fois traité, remplir `closed_at`. Pages publiques : `/politique`, `/conditions`, `/effacer-compte`. Adresse de contact : `lib/site.ts`.
 
 ## Vie privée
 
