@@ -112,7 +112,9 @@ La base choisit qui prévenir : quêtes prêtes le matin, preuve à valider, dé
 1. Crée les deux clés : `npx web-push generate-vapid-keys`.
 2. Mets-les dans `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY`, avec `SUPABASE_SECRET_KEY`. Sans elles, les notifications restent coupées.
 
-Les preuves et les défis partent tout de suite. Pour le reste, la base réveille `/api/cron/notifications` toutes les 15 minutes (extensions `pg_cron` et `pg_net`, activées par la migration). Si le domaine change, corrige l'adresse dans **SQL Editor** : `update private.scheduler set url = 'https://…/api/cron/notifications';`
+À la première entrée dans le jeu, une fenêtre propose de les activer (`PushInvite`) ; après « Plus tard », elle revient trois jours après, trois fois au maximum.
+
+Les preuves, les défis et les quêtes d'un allié partent tout de suite. Pour le reste, la base réveille `/api/cron/notifications` toutes les 15 minutes (extensions `pg_cron` et `pg_net`, activées par la migration). Si le domaine change, corrige l'adresse dans **SQL Editor** : `update private.scheduler set url = 'https://…/api/cron/notifications';`
 
 Sur iPhone, il faut iOS 16.4 et l'application installée sur l'écran d'accueil.
 

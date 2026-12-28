@@ -17,7 +17,7 @@ export default async function Page() {
       <h1 className="text-4xl">Notifications</h1>
       <p className="mt-1 text-cendre">Trois par jour au maximum, jamais la nuit.</p>
       {pushConfigured() ? <>
-        <PushSwitch publicKey={pushKey()!} endpoints={devices.data!.map((d) => d.endpoint)} />
+        <PushSwitch userId={me.id} publicKey={pushKey()!} endpoints={devices.data!.map((d) => d.endpoint)} />
         <PushSettings settings={settings.data ?? DEFAULTS} />
       </> : <p className="mt-4">Elles ne sont pas encore disponibles.</p>}
     </>

@@ -12,6 +12,8 @@ type Claim = { message: string; player: string } & (
   | { topic: "ami"; details: { de: string[]; accepte: boolean } }
   | { topic: "surprise"; details: { titre: string; xp: number; minutes: number } }
   | { topic: "coup"; details: { de: string[] } }
+  | { topic: "quete_ami"; details: { de: string[]; nombre: number; titre: string; aujourdhui: boolean } }
+  | { topic: "boss"; details: { boss: string; reste: number } }
   | { topic: "flamme"; details: { jours: number; joker: boolean } }
 );
 type Device = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
@@ -57,6 +59,17 @@ function write(claim: Claim): { push: Push; ttl: number } {
     case "coup": {
       const { de } = claim.details;
       return { ttl: 6 * HOUR, push: { title: `${names(de)} ${de.length > 1 ? "te donnent" : "te donne"} un coup de coude`, body: "Une seule quête suffit pour répondre.", url: "/", tag: "coup" } };
+    }
+    case "quete_ami": {
+      const { de, nombre: n, titre, aujourdhui } = claim.details;
+      return { ttl: 24 * HOUR, push: {
+        title: n > 1 ? `${n} nouvelles quêtes de tes alliés` : `${de[0]} t'envoie une quête`,
+        body: n > 1 ? `De ${names(de)}. À toi de jouer.` : `${titre}. ${aujourdhui ? "C'est pour aujourd'hui." : "Elle t'attend dans tes quêtes à venir."}`,
+        url: "/", tag: "quete-ami" } };
+    }
+    case "boss": {
+      const { boss, reste } = claim.details;
+      return { ttl: 12 * HOUR, push: { title: "Le boss est presque vaincu", body: `${boss} : plus que ${reste} % de ses forces. Une quête peut l'achever.`, url: "/arene", tag: "boss" } };
     }
     case "flamme": {
       const { jours, joker } = claim.details;
