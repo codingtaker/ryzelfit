@@ -68,6 +68,22 @@ RYZELFit est réservée aux personnes de 16 ans et plus. Elle ne remplace pas l'
 | Image de présentation | `banniere.png` |
 | Captures d'écran de téléphone, dans l'ordre | `1-quetes.png` à `6-profil.png` |
 
+**Vidéo** (facultative)
+
+Le fichier `ryzelfit-promo.mp4` dure 38 secondes. Le mettre en ligne sur YouTube, puis coller son adresse `https://www.youtube.com/watch?v=…` dans le champ Vidéo.
+
+| Réglage YouTube | Réponse |
+| --- | --- |
+| Titre | RYZELFit : défis de sport entre amis |
+| Description | Fais tes quêtes de sport, filme-toi et fais valider tes efforts par tes amis. https://ryzelfit.vercel.app |
+| Conçue pour les enfants | Non |
+| Limite d'âge | Non, ne pas limiter aux plus de 18 ans |
+| Visibilité | Non répertoriée, ou publique. Jamais privée |
+| Autoriser l'intégration | Oui |
+| Monétisation | Désactivée |
+
+La musique est originale, calculée par `video/musique.js` : aucun droit à déclarer. Pour refaire la vidéo après un changement : `node play-store/video/creer.mjs` (il faut Chrome). Le fichier n'est pas dans Git, à cause de son poids.
+
 **Coordonnées et catégorie**
 
 | Champ | Réponse |

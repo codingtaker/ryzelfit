@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>RYZELFit, vidéo de présentation</title>
+<style>
+@font-face { font-family: Titre; src: url(/polices/titre.woff2); font-weight: 100 900; }
+@font-face { font-family: Corps; src: url(/polices/corps-400.woff2); font-weight: 400; }
+@font-face { font-family: Corps; src: url(/polices/corps-700.woff2); font-weight: 700; }
+body { margin: 0; background: #000; } canvas { width: 100%; }
+</style>
+<canvas id="c" width="1920" height="1080"></canvas>
+<script src="/musique.js"></script>
+<script src="/mp4.js"></script>
+<script type="module">
+const W = 1920, H = 1080, FPS = 60, DUREE = 38;
+const C = { nuit: "#0d1b21", dalle: "#17292f", joint: "#34505a", os: "#f0efe9", cendre: "#a9bcc1", braise: "#dc202b", logo: "#e8242e", laiton: "#dcb562", mousse: "#9cc682", sang: "#ffa46b" };
+const canvas = document.getElementById("c"), g = canvas.getContext("2d", { alpha: false });
+
+// ---------- Outils ----------
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const out = (k) => 1 - (1 - k) ** 4;
+const inOut = (k) => k < .5 ? 8 * k ** 4 : 1 - (-2 * k + 2) ** 4 / 2;
+const rebond = (k) => k <= 0 ? 0 : k >= 1 ? 1 : 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
+const nf = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, "\u202f");
+function rr(x, y, w, h, r, fill, stroke, lw = 2) {
+  g.beginPath(); g.roundRect(x, y, w, h, r);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (stroke) { g.strokeStyle = stroke; g.lineWidth = lw; g.stroke(); }
+}
+function txt(s, x, y, size, { color = C.os, weight = 400, font = "Corps", align = "left" } = {}) {
+  g.font = `${weight} ${size}px ${font}`; g.letterSpacing = font === "Titre" ? `${-size * .01}px` : "0px";
+  g.textAlign = align; g.fillStyle = color; g.fillText(s, x, y);
+}
+const titre = (s, x, y, size, o = {}) => txt(s, x, y, size, { font: "Titre", weight: 750, ...o });
+
+// ---------- Images et tracés ----------
+const load = async (n) => { const i = new Image(); i.src = `/images/${n}.png`; await i.decode(); return i; };
+const shots = {};
+for (const [k, n] of Object.entries({ quetes: "1-quetes", versus: "2-versus", raid: "3-raid", allies: "4-allies", profil: "6-profil" })) shots[k] = await load(n);
+for (const f of ["750 40px Titre", "400 40px Corps", "700 40px Corps"]) await document.fonts.load(f, "éQ");
+const { FLAMME, CASQUE } = await (await fetch("/logo.json")).json();
+const pFlamme = new Path2D(FLAMME), pCasque = new Path2D(CASQUE);
+const petite = new Path2D("M50 6c4 16 26 26 26 52 0 18-12 32-28 32S20 77 20 60c0-13 8-20 12-30 5 4 7 9 7 14 8-9 13-22 11-38z");
+const cire = new Path2D("M32 3c6 0 8 4 13 6s10 2 12 7-1 9 1 15 4 9 0 14-9 5-13 9-7 8-13 7-9-4-15-5-11 0-13-6 1-10-1-16-5-9-1-14 9-4 13-8 10-9 17-9z");
+
+// ---------- Personnage dessiné ----------
+function membre(pts, w, color) {
+  g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.lineWidth = w; g.lineCap = g.lineJoin = "round"; g.strokeStyle = color; g.stroke();
+}
+function perso(x, y, S, s, bras) {
+  const P = (a, b) => [x + a * S, y + b * S];
+  const cheville = [0, -.045], hanche = [-.2 * s, -.543 + .263 * s];
+  const dx = hanche[0] - cheville[0], dy = hanche[1] - cheville[1], d = Math.min(Math.hypot(dx, dy), .499);
+  const h = Math.sqrt(.25 ** 2 - (d / 2) ** 2), m = [(hanche[0] + cheville[0]) / 2, (hanche[1] + cheville[1]) / 2];
+  const genou = [m[0] - dy / d * h, m[1] + dx / d * h];
+  const lean = .62 * s, dir = [Math.sin(lean), -Math.cos(lean)];
+  const epaule = [hanche[0] + .27 * dir[0], hanche[1] + .27 * dir[1]];
+  const tete = [epaule[0] + .125 * dir[0] + .012, epaule[1] + .125 * dir[1]];
+  const peau = "#9a6545", ombre = "#7d4f35";
+  const main = (dec) => {
+    const a = lerp(lerp(.08, 1.55, s), 2.95, bras) + dec, pli = lerp(.18, .05, s) * (1 - bras) + bras * .12;
+    const coude = [epaule[0] + .15 * Math.sin(a), epaule[1] + .15 * Math.cos(a)];
+    return [epaule, coude, [coude[0] + .14 * Math.sin(a + pli), coude[1] + .14 * Math.cos(a + pli)]];
+  };
+  const b2 = main(-.22 * bras - .1), b1 = main(.12 * bras);
+  const T = (l) => l.map((p) => P(...p));
+  g.fillStyle = "rgba(0,0,0,.28)"; g.beginPath(); g.ellipse(x + .02 * S, y + .004 * S, .24 * S, .02 * S, 0, 0, 7); g.fill();
+  membre(T(b2), .05 * S, ombre); g.fillStyle = ombre; g.beginPath(); g.arc(...P(...b2[2]), .034 * S, 0, 7); g.fill();
+  membre(T([genou, cheville]), .066 * S, peau);
+  membre(T([[-.02, -.024], [.1, -.02]]), .046 * S, C.os);
+  membre(T([hanche, genou]), .096 * S, "#0e1d23");
+  membre(T([epaule, [epaule[0] + .07 * dir[0], epaule[1] + .07 * dir[1]]]), .056 * S, peau);
+  membre(T([[hanche[0], hanche[1] - .015], [epaule[0] - .02 * dir[0], epaule[1] - .02 * dir[1]]]), .135 * S, C.braise);
+  g.fillStyle = peau; g.beginPath(); g.arc(...P(...tete), .066 * S, 0, 7); g.fill();
+  g.save(); g.translate(...P(...tete)); g.rotate(lean * .4); g.fillStyle = "#14100e";
+  g.beginPath(); g.arc(0, 0, .069 * S, Math.PI * .93, Math.PI * 1.86); g.closePath(); g.fill(); g.restore();
+  membre(T(b1.slice(0, 2)), .062 * S, C.braise); membre(T(b1.slice(1)), .05 * S, peau);
+  g.fillStyle = peau; g.beginPath(); g.arc(...P(...b1[2]), .036 * S, 0, 7); g.fill();
+}
+/** Pièce filmée. `f` : secondes depuis le début de l'enregistrement. */
+function piece(x, y, w, h, f) {
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip();
+  const sol = y + h * .74, l = g.createLinearGradient(x, y, x + w, sol);
+  l.addColorStop(0, "#4f7480"); l.addColorStop(1, "#2f4c56"); g.fillStyle = l; g.fillRect(x, y, w, h);
+  g.fillStyle = "#e9d9ae"; g.fillRect(x + w * .62, y + h * .2, w * .27, h * .23);
+  g.fillStyle = "#c9a45c"; g.fillRect(x + w * .62, y + h * .35, w * .27, h * .08);
+  g.strokeStyle = "#22373f"; g.lineWidth = w * .016; g.strokeRect(x + w * .62, y + h * .2, w * .27, h * .23);
+  g.beginPath(); g.moveTo(x + w * .755, y + h * .2); g.lineTo(x + w * .755, y + h * .43); g.stroke();
+  g.fillStyle = "#233a42"; g.fillRect(x, sol, w, h); g.fillStyle = "#1a2d34"; g.fillRect(x, sol, w, h * .008);
+  g.fillStyle = "#b0893f"; g.beginPath(); g.moveTo(x + w * .16, y + h * .79); g.lineTo(x + w * .86, y + h * .79); g.lineTo(x + w * .95, y + h * .845); g.lineTo(x + w * .07, y + h * .845); g.fill();
+  const bras = out(seg(f, .1, .4)) * (1 - inOut(seg(f, .85, 1.15)));
+  const r = f > 1.15 ? (1 - Math.cos((f - 1.15) * Math.PI * 2 / 1.2)) / 2 : 0;
+  perso(x + w * .5, y + h * .82, h * .5, r, bras);
+  g.restore();
+}
+
+// ---------- Écrans, en 900 × 1504 ----------
+const SX = 90, SY = 356, SW = 900, SH = 1504;
+const shot = (k) => g.drawImage(shots[k], SX, SY, SW, SH, 0, 0, SW, SH);
+const cache = (x, y, w, h, c = C.dalle) => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+function barre(x, y, w, h, k, c) { rr(x, y, w, h, h / 2, C.joint); if (k > .005) rr(x, y, Math.max(h, w * k), h, h / 2, c); }
+function bouton(s, x, y, w, h, fill, press = 0, stroke) {
+  g.save(); g.translate(x + w / 2, y + h / 2); g.scale(1 - .05 * press, 1 - .05 * press);
+  rr(-w / 2, -h / 2, w, h, 9, fill, stroke); if (press) rr(-w / 2, -h / 2, w, h, 9, `rgba(255,255,255,${.18 * press})`);
+  txt(s, 0, 14, 42, { weight: 700, align: "center", color: "#fff" }); g.restore();
+}
+const appui = (t, a) => seg(t, a - .12, a) * (1 - seg(t, a + .05, a + .25));
+function doigt(x, y, t, a) {
+  const k = seg(t, a - .45, a - .1), o = k * (1 - seg(t, a + .25, a + .45)); if (!o) return;
+  const on = seg(t, a, a + .4);
+  if (on > 0 && on < 1) { g.beginPath(); g.arc(x, y, 40 + 90 * out(on), 0, 7); g.strokeStyle = `rgba(240,239,233,${.8 * (1 - on)})`; g.lineWidth = 6; g.stroke(); }
+  g.beginPath(); g.arc(x, y + 60 * (1 - out(k)), 38 - 6 * appui(t, a), 0, 7); g.fillStyle = `rgba(240,239,233,${.55 * o})`; g.fill();
+  g.lineWidth = 4; g.strokeStyle = `rgba(13,27,33,${.5 * o})`; g.stroke();
+}
+function contrat(x, y, w, h) {
+  const c = 28; g.beginPath(); g.moveTo(x + c, y); g.lineTo(x + w, y); g.lineTo(x + w, y + h - c); g.lineTo(x + w - c, y + h); g.lineTo(x, y + h); g.lineTo(x, y + c); g.closePath();
+}
+const FILM = 12.15;
+const ecrans = {
+  quetes(t) {
+    shot("quetes");
+    const k = out(seg(t, 4.8, 6.1)) * .157;
+    cache(20, 352, 872, 64, C.nuit); cache(40, 420, 190, 46, C.nuit);
+    rr(48, 375, 804, 15, 7, C.joint); rr(48, 375, 804 * k + 4, 15, 7, C.laiton);
+    const px = 48 + 804 * k, halo = g.createRadialGradient(px, 382, 8, px, 382, 48);
+    halo.addColorStop(0, "rgba(232,36,46,.6)"); halo.addColorStop(1, "rgba(232,36,46,0)"); g.fillStyle = halo; g.fillRect(px - 48, 334, 96, 96);
+    g.beginPath(); g.arc(px, 382, 15, 0, 7); g.fillStyle = C.logo; g.fill();
+    txt(`${nf(1240 * k / .157)} XP`, 48, 454, 37, { color: C.cendre });
+    doigt(450, 1130, t, 9.3);
+  },
+  filmer(t) {
+    const f = t - FILM; piece(0, 0, SW, SH, f);
+    g.fillStyle = "rgba(13,27,33,.87)"; g.fillRect(0, 0, SW, 190);
+    titre("Squats", 38, 92, 56); txt("2 × 8 répétitions", 38, 150, 42); txt("Quitter", 862, 92, 42, { align: "right" });
+    cache(747, 100, 115, 3, C.os);
+    g.fillStyle = "rgba(13,27,33,.87)"; const bas = f < 0 ? 1170 : 1224; g.fillRect(0, bas, SW, SH - bas);
+    const compte = t >= 10.9 && f < 0;
+    if (f < 0) {
+      const d = "Commence par ce geste : "; txt(d, 38, 1242, 46); const w = g.measureText(d).width;
+      txt("les deux", 38 + w, 1242, 46, { weight: 700, color: C.laiton }); txt("poings en l'air", 38, 1304, 46, { weight: 700, color: C.laiton });
+    } else {
+      g.beginPath(); g.arc(52, 1285, 14, 0, 7); g.fillStyle = C.sang; g.globalAlpha = .55 + .45 * Math.cos(f * 6.28); g.fill(); g.globalAlpha = 1;
+      txt(`Il reste ${30 - Math.floor(f)} secondes`, 84, 1300, 46);
+    }
+    if (compte) {
+      const q = (t - 10.9) / .25, n = 5 - Math.floor(q), k = q % 1;
+      g.save(); g.translate(450, 700); g.scale(1.25 - .25 * out(k), 1.25 - .25 * out(k)); g.shadowColor = "#000"; g.shadowBlur = 50;
+      titre(String(n), 0, 120, 373, { align: "center" }); g.restore();
+      bouton("Annuler", 38, 1344, 824, 116, C.dalle, 0, C.joint);
+    } else if (f >= 0) bouton("Arrêter la vidéo", 38, 1344, 824, 116, C.dalle, 0, C.joint);
+    else bouton("Filmer dans 5 secondes", 38, 1344, 824, 116, C.braise, appui(t, 10.75));
+    doigt(450, 1402, t, 10.75);
+  },
+  valider(t) {
+    g.fillStyle = C.nuit; g.fillRect(0, 0, SW, SH);
+    titre("Preuves à valider", 48, 104, 56);
+    contrat(48, 144, 804, 1300); g.fillStyle = C.dalle; g.fill();
+    g.save(); contrat(48, 144, 804, 1300); g.clip();
+    g.fillStyle = "#000"; g.fillRect(48, 144, 804, 580);
+    const v = seg(t, 17.6, 17.7); piece(287, 144, 326, 580, 1.15 + (t - 16) );
+    if (v) {
+      g.fillStyle = `rgba(13,27,33,${.7 * v})`; g.fillRect(48, 144, 804, 580);
+      const k = seg(t, 17.65, 18), s = lerp(2.4, 1, rebond(k)) * 5.1;
+      g.save(); g.globalAlpha = clamp(k * 4); g.translate(450, 434); g.rotate(lerp(-.31, 0, rebond(k))); g.scale(s, s); g.translate(-32, -32);
+      g.fillStyle = C.mousse; g.fill(cire); g.strokeStyle = C.nuit; g.lineWidth = 4; g.lineCap = g.lineJoin = "round"; g.stroke(new Path2D("M21 33l8 8 15-18")); g.restore();
+    }
+    g.restore();
+    titre("Kofi : Squats", 96, 802, 56);
+    txt("Objectif : 2 × 8 répétitions.", 96, 862, 42);
+    txt("Total annoncé : ", 96, 920, 42); const w = g.measureText("Total annoncé : ").width; txt("16 répétitions", 96 + w, 920, 42, { weight: 700 });
+    txt("Geste à voir au début : les deux", 96, 978, 42, { color: C.cendre }); txt("poings en l'air.", 96, 1036, 42, { color: C.cendre });
+    ["🔥", "💪", "👏", "😂"].forEach((e, i) => {
+      const on = !i && t > 16.95, x = 96 + i * 130; rr(x, 1066, 112, 112, 9, on ? C.nuit : null, on ? C.laiton : C.joint, on ? 4 : 2);
+      g.font = "56px 'Segoe UI Emoji', 'Noto Color Emoji'"; g.letterSpacing = "0px"; g.textAlign = "center"; g.fillStyle = "#fff"; g.fillText(e, x + 56, 1142);
+    });
+    bouton("Refuser", 96, 1204, 226, 112, C.dalle, 0, C.joint); bouton("Valider", 346, 1204, 458, 112, C.braise, appui(t, 17.6));
+    g.drawImage(shots.allies, SX, SY + 1342, SW, 162, 0, 1342, SW, 162);
+    doigt(152, 1122, t, 16.95); doigt(575, 1260, t, 17.6);
+  },
+  versus(t) {
+    shot("versus");
+    const k = inOut(seg(t, 21, 23)), a = 18 * k, b = 110 * k;
+    cache(660, 394, 146, 56); cache(95, 460, 712, 30); cache(95, 494, 420, 48); cache(660, 586, 146, 56); cache(95, 654, 712, 30); cache(95, 688, 420, 48);
+    txt(`${Math.round(a / 24 * 100)} %`, 801, 438, 47, { weight: 700, align: "right" }); barre(99, 466, 702, 20, a / 24 / 1.5, C.laiton);
+    txt(`${Math.round(a)} sur 24 répétitions`, 99, 529, 37, { color: C.cendre });
+    txt(`${Math.floor(b / 240 * 100)} %`, 801, 630, 47, { weight: 700, align: "right" }); barre(99, 659, 702, 20, b / 240 / 1.5, C.cendre);
+    txt(`${Math.round(b)} sur 240 répétitions`, 99, 722, 37, { color: C.cendre });
+    const m = seg(t, 23.4, 23.8) * (1 - seg(t, 25.2, 25.5)); if (m) rr(82, 768, 736, 74, 9, null, `rgba(220,181,98,${m})`, 5);
+  },
+  raid(t) {
+    shot("raid");
+    // Chaque coup retire des points ; les totaux finaux sont ceux de la capture.
+    const ama = [80, 70, 90, 70], moi = [20, 10, 10, 20]; let A = 0, M = 0;
+    COUPS.forEach((c, i) => { const k = out(seg(t, c, c + .3)); A += ama[i] * k; M += moi[i] * k; });
+    const pv = 1140 - A - M, choc = Math.max(...COUPS.map((c) => t >= c ? 1 - seg(t, c, c + .25) : 0));
+    cache(500, 394, 306, 56); cache(95, 460, 712, 42); cache(560, 530, 246, 58); cache(560, 596, 246, 58);
+    txt(`${nf(pv)} sur ${nf(1140)}`, 801, 436, 47, { weight: 700, align: "right" });
+    barre(99, 466, 702, 30, pv / 1140, choc > .5 ? "#ff8a80" : C.braise);
+    txt(`${nf(A)} points`, 801, 572, 42, { align: "right" }); txt(`${nf(M)} points`, 801, 637, 42, { align: "right" });
+  },
+  profil(t) {
+    shot("profil");
+    RANGS.forEach((d, i) => {
+      const x = 48 + i * 134, y = 850, w = 134, h = 150, k = seg(t, d, d + .35);
+      cache(x, y, w, h, C.nuit); g.save();
+      const s = k ? 1 + .45 * Math.sin(Math.PI * k) * (1 - k) : 1;
+      g.translate(x + w / 2, y + h / 2); g.scale(s, s); g.drawImage(shots.profil, SX + x, SY + y, w, h, -w / 2, -h / 2, w, h);
+      if (!k) { g.globalCompositeOperation = "color"; g.fillStyle = C.cendre; g.fillRect(-w / 2, -h / 2, w, h); }
+      g.restore();
+    });
+  },
+};
+const COUPS = [27, 27.5, 28, 28.5], RANGS = [31, 31.5, 32];
+
+// ---------- Montage ----------
+// Le téléphone passe d'un côté à l'autre ; x, y : centre, s : échelle.
+const PLANS = [
+  { a: 4, e: "quetes", x: 1385, y: 790, s: .92 },
+  { a: 10, e: "filmer", x: 520, y: 540, s: .665 },
+  { a: 16, e: "valider", x: 1400, y: 540, s: .665 },
+  { a: 20, e: "versus", x: 560, y: 610, s: 1 },
+  { a: 26, e: "raid", x: 1385, y: 625, s: 1 },
+  { a: 30, e: "profil", x: 560, y: 560, s: .94 },
+];
+const TEXTES = [
+  [4.45, 9.85, 130, ["Tes quêtes", "de sport,", "chaque jour"], ["À ton niveau : débutant,", "intermédiaire ou avancé."]],
+  [10.45, 15.85, 960, ["Filme-toi"], ["Le geste du jour prouve", "que ta vidéo est récente."]],
+  [16.4, 19.85, 130, ["Un ami regarde", "et valide"], ["Ta vidéo n'est visible", "que par lui."]],
+  [20.45, 25.85, 1130, ["Défie un ami", "à ton niveau"], ["Et pour le perdant,", "un gage."]],
+  [26.4, 29.85, 130, ["Battez", "un boss", "en équipe"], ["Chaque répétition lui retire", "des points de vie."]],
+  [30.45, 33.8, 1130, ["Monte", "en rang,", "de E à S"], ["Et garde ta flamme", "allumée."]],
+];
+function telephone(t) {
+  if (t < 4 || t > 34.6) return;
+  let i = PLANS.findLastIndex((p) => t >= p.a); const p = PLANS[i], q = PLANS[i - 1], k = inOut(seg(t, p.a - 0, p.a + .7));
+  let { x, y, s } = p;
+  const dernier = (n) => n.e === "quetes" ? { ...n, y: 330 } : n; // le premier plan descend jusqu'à la quête
+  if (p.e === "quetes") { y = lerp(790, 330, inOut(seg(t, 6.6, 7.7))) + 1300 * (1 - out(seg(t, 4, 4.8))); }
+  else if (q) { const o = dernier(q); x = lerp(o.x, x, k); y = lerp(o.y, y, k); s = lerp(o.s, s, k); }
+  y += 1500 * seg(t, 33.95, 34.4) ** 2;
+  if (p.e === "raid") for (const c of COUPS) if (t >= c && t < c + .3) { const d = 1 - (t - c) / .3; x += Math.sin((t - c) * 90) * 14 * d; y += Math.cos((t - c) * 70) * 7 * d; }
+  g.save(); g.translate(x, y); g.scale(s, s); g.translate(-SW / 2, -SH / 2);
+  g.save(); g.shadowColor = "rgba(0,0,0,.55)"; g.shadowBlur = 90; g.shadowOffsetY = 30; rr(-16, -16, SW + 32, SH + 32, 62, "#071014"); g.restore();
+  rr(-16, -16, SW + 32, SH + 32, 62, null, C.joint, 4);
+  g.beginPath(); g.roundRect(0, 0, SW, SH, 46); g.clip(); g.fillStyle = C.nuit; g.fillRect(0, 0, SW, SH);
+  if (q && k < 1) {
+    g.save(); g.translate(-SW * k, 0); ecrans[q.e](t); g.translate(SW, 0); g.beginPath(); g.rect(0, 0, SW, SH); g.clip(); ecrans[p.e](t); g.restore();
+  } else ecrans[p.e](t);
+  g.restore();
+}
+function ligne(s, x, y, size, k, o, o2) { // la ligne monte derrière son bord bas
+  if (k <= 0) return; g.save(); g.beginPath(); g.rect(-50, y - size * 1.05, W + 100, size * 1.4); g.clip();
+  g.globalAlpha = o2; (o.corps ? txt : titre)(s, x, y + (1 - out(k)) * size * 1.35, size, o); g.restore();
+}
+function textes(t) {
+  for (const [a, b, x, T, S] of TEXTES) {
+    if (t < a || t > b) continue; const fin = 1 - seg(t, b - .22, b);
+    const h = T.length * 122 + 34 + S.length * 58; let y = 540 - h / 2 + 100;
+    T.forEach((s, i) => { ligne(s, x, y, 116, seg(t, a + i * .1, a + .6 + i * .1), {}, fin); y += 122; });
+    y += 4; S.forEach((s, i) => { ligne(s, x + 4, y, 48, seg(t, a + .4 + i * .08, a + 1 + i * .08), { corps: 1, color: C.cendre }, fin); y += 58; });
+  }
+  // Gain d'XP après la validation.
+  const k = seg(t, 18.1, 18.5); if (k && t < 19.85) {
+    g.save(); g.globalAlpha = Math.min(1, k * 3) * (1 - seg(t, 19.63, 19.85)); g.translate(134, 905); g.scale(rebond(k), rebond(k));
+    titre("+10 XP", 0, 0, 96, { color: C.laiton }); g.restore();
+  }
+}
+function fond(t) {
+  g.fillStyle = C.nuit; g.fillRect(0, 0, W, H);
+  const x = 960 + 380 * Math.sin(t * .25), l = g.createRadialGradient(x, 380, 0, x, 380, 1150);
+  l.addColorStop(0, "#28414b"); l.addColorStop(1, "rgba(13,27,33,0)"); g.fillStyle = l; g.fillRect(0, 0, W, H);
+  const vie = seg(t, 2, 2.8); if (!vie) return; // braises, dès que la flamme prend
+  for (let i = 0; i < 34; i++) {
+    const r = (n) => { const v = Math.sin(i * 127.1 + n * 311.7) * 43758.5453; return v - Math.floor(v); };
+    const p = (t * (.05 + .07 * r(1)) + r(2)) % 1, a = Math.sin(p * Math.PI) * .55 * vie;
+    g.globalAlpha = a; g.fillStyle = r(3) > .5 ? C.logo : C.laiton;
+    g.beginPath(); g.arc(r(4) * W + 40 * Math.sin(t * .8 + i), H * (1.05 - 1.1 * p), 2 + 3.5 * r(5), 0, 7); g.fill();
+  }
+  g.globalAlpha = 1;
+}
+function halo(x, y, r, a) { const l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(232,36,46,${a})`); l.addColorStop(1, "rgba(232,36,46,0)"); g.fillStyle = l; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+function ouverture(t) {
+  if (t > 4.4) return;
+  const feu = seg(t, 2, 2.35), part = inOut(seg(t, 3.75, 4.3)), s = 3.5 * (1 + .35 * Math.sin(Math.PI * feu) * (1 - feu)) * (1 - part);
+  if (s > .01) {
+    if (feu) halo(960, 370, 460, .3 * feu * (1 - part) + .03 * Math.sin(t * 11));
+    g.save(); g.translate(960, 480); g.scale(s, s * (1 + (feu ? .03 * Math.sin(t * 13) : 0))); g.translate(-48, -90);
+    if (feu) { g.fillStyle = C.logo; g.globalAlpha = Math.min(1, feu * 3); g.fill(petite); } else { g.strokeStyle = C.cendre; g.lineWidth = 3; g.stroke(petite); }
+    g.restore();
+  }
+  const o = { align: "center" };
+  if (t < 2) ligne("Seul, on remet à demain.", 960, 720, 116, seg(t, -.25, .45), { ...o, color: C.cendre }, 1 - seg(t, 1.82, 2));
+  else { const f = 1 - seg(t, 3.7, 3.95); ligne("Avec RYZELFit,", 960, 690, 116, seg(t, 2, 2.6), o, f); ligne("tes amis t'attendent.", 960, 816, 116, seg(t, 2.12, 2.72), o, f); }
+}
+function logo(x, y, h, kF, kC, t) { // centre du logo ; viewBox 877 330 1270 2373
+  const s = h / 2373; g.save(); g.translate(x, y); g.scale(s, s); g.translate(-1512, -1516);
+  if (kF > 0) { g.save(); const b = rebond(kF); g.translate(1512, 1900); g.scale(b, b * (1 + .012 * Math.sin(t * 9))); g.translate(-1512, -1900); g.fillStyle = C.logo; g.fill(pFlamme, "evenodd"); g.restore(); }
+  if (kC > 0) { g.save(); g.globalAlpha = Math.min(1, kC * 2); g.translate(0, -500 * (1 - out(kC))); g.fillStyle = C.os; g.fill(pCasque, "evenodd"); g.restore(); }
+  g.restore();
+}
+function final(t) {
+  if (t < 34.1) return;
+  halo(480, 540, 620, .22 * seg(t, 34.4, 35) + .02 * Math.sin(t * 9));
+  logo(480, 540, 640, seg(t, 34.42, 34.95), seg(t, 34.65, 35.15), t);
+  ligne("RYZELFit", 720, 540, 190, seg(t, 34.8, 35.4), {}, 1);
+  ligne("Bouge, filme-toi,", 728, 632, 62, seg(t, 35.2, 35.8), { corps: 1 }, 1); ligne("fais valider par tes amis.", 728, 706, 62, seg(t, 35.3, 35.9), { corps: 1 }, 1);
+}
+function image(t) { g.globalAlpha = 1; fond(t); ouverture(t); textes(t); telephone(t); final(t); }
+
+// ---------- Sorties ----------
+const post = (nom, corps) => fetch(`/sortie/${nom}`, { method: "POST", body: corps });
+const q = new URLSearchParams(location.search);
+try {
+  if (q.has("images")) {
+    for (const t of q.get("images").split(",").map(Number)) { image(t); await post(`${t.toFixed(2).padStart(5, "0")}.jpg`, await new Promise((r) => canvas.toBlob(r, "image/jpeg", .9))); }
+  } else if (q.has("rendu")) {
+    const parties = await Promise.all(Array.from({ length: +q.get("rendu") }, async (_, k) => (await fetch(`/partie/${k}`)).arrayBuffer()));
+    await post("ryzelfit-promo.mp4", await assembler({ canvas, fps: FPS, duree: DUREE, parties, son: await musique(DUREE) }));
+  } else if (q.has("partie")) {
+    const [k, n] = q.get("partie").split(",").map(Number), N = FPS * DUREE;
+    await fetch(`/partie/${k}`, { method: "POST", body: await encoderImages({ canvas, image, fps: FPS, de: Math.round(N * k / n), a: Math.round(N * (k + 1) / n) }) });
+  } else if (q.has("controle")) { // relit le fichier fini, comme un lecteur vidéo
+    const v = document.createElement("video"); v.muted = true; v.src = "/video.mp4"; await new Promise((r, j) => { v.onloadeddata = r; v.onerror = () => j(new Error("lecture : " + v.error.message)); });
+    const s = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(await (await fetch("/video.mp4")).arrayBuffer());
+    const d = s.getChannelData(0); let pic = 0; const rms = [], vues = [];
+    for (let i = 0; i < s.duration; i += 2) { let e = 0, n = 0; for (let j = i * 48000; j < Math.min(d.length, (i + 2) * 48000); j++) { e += d[j] ** 2; n++; pic = Math.max(pic, Math.abs(d[j])); } rms.push(+(10 * Math.log10(e / n + 1e-9)).toFixed(1)); }
+    for (const t of q.get("controle").split(",").map(Number)) { const vue = new Promise((r) => v.requestVideoFrameCallback((_, m) => r(m.mediaTime))); v.currentTime = t; vues.push([t, +(await vue).toFixed(3)]); g.drawImage(v, 0, 0); await post(`relu-${t}.jpg`, await new Promise((r) => canvas.toBlob(r, "image/jpeg", .9))); }
+    await post("controle.json", JSON.stringify({ duree: v.duration, largeur: v.videoWidth, hauteur: v.videoHeight, son: s.duration, canaux: s.numberOfChannels, pic, rms, vues }));
+  } else { const d = performance.now(); (function f(n) { image(((n - d) / 1000 % DUREE + DUREE) % DUREE); requestAnimationFrame(f); })(d); }
+  await post(`fin?${location.search.slice(1)}`, "ok");
+} catch (e) { await post(`fin?${location.search.slice(1)}`, "ERREUR " + e.stack); }
+</script>
+</html>
