@@ -61,9 +61,9 @@ Sans `VERCEL_PROJECT_ID`, le déploiement est ignoré.
 
 De deux à cinq joueurs affrontent un boss pendant 3, 5 ou 7 jours. Chaque preuve validée, quête ou versus, lui retire des points de vie. Points par jour et par niveau : table `raid_levels`. Difficulté des boss : table `raid_bosses`, colonne `factor`.
 
-## Demandes d'ami
+## Invitations
 
-Ouvrir un lien d'invitation envoie une demande, à accepter sur la page Alliés. Un refus n'est pas annoncé et tient sept jours. Si chacun ouvre le lien de l'autre, l'alliance est immédiate. Table `friend_requests`, lisible seulement par `friend_requests()`, pour ne pas révéler les refus.
+Envoyer son lien vaut accord : la personne qui l'ouvre et appuie sur « Accepter l'invitation » devient un allié aussitôt. Un joueur refusé, retiré ou bloqué par l'hôte ne revient pas avec un ancien lien : il envoie une demande, à accepter sur la page Alliés. Un refus n'est pas annoncé et tient sept jours. Table `friend_requests`, lisible seulement par `friend_requests()`, pour ne pas révéler les refus.
 
 ## Application Android
 
