@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { reviewProof, reviewVersusProof } from "@/app/actions";
 import { UNITS, type Unit } from "@/lib/game";
+import { Report } from "./report";
 import { Seal } from "./sigils";
 import { Message } from "./ui";
 
@@ -48,6 +49,7 @@ export function ProofReview({ id, url, name, title, goal, versus, unit, reported
           <button className="btn btn-pierre" disabled={pending || !!verdict} onClick={() => judge(false)}>Refuser</button>
           <button className="btn btn-braise" disabled={pending || !!verdict} onClick={() => judge(true)}>Valider</button>
         </div>
+        <Report target={{ proof: id, versus: !!versus }} name={name} />
       </div>
     </article>
   );

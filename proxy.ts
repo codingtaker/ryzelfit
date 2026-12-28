@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { SITE, TEAM_HOST } from "@/lib/site";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
-const PUBLIC = ["/connexion", "/auth/", "/rejoindre/"];
+const PUBLIC = ["/connexion", "/auth/", "/rejoindre/", "/politique", "/conditions", "/effacer-compte"];
 
 export async function proxy(request: NextRequest) {
   if (request.headers.get("host") === TEAM_HOST && request.method === "GET")
@@ -32,5 +32,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|api/|manifest.webmanifest|sw.js$|hors-ligne$|.*\\.(?:png|svg|ico|woff2?)$).*)"],
+  matcher: ["/((?!_next/|api/|\\.well-known/|manifest.webmanifest|sw.js$|hors-ligne$|.*\\.(?:png|svg|ico|woff2?)$).*)"],
 };

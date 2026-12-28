@@ -12,7 +12,7 @@ export default async function Page() {
       <h1 className="text-4xl">Vie privée</h1>
       <section className="mt-6">
         <h2 className="text-2xl">Tes vidéos</h2>
-        <p className="mt-2">Seul l'allié qui juge une vidéo peut la voir. Elle est effacée automatiquement, au plus tard quatre jours après l'envoi.</p>
+        <p className="mt-2">Seul l'allié qui juge une vidéo peut la voir. Elle est effacée automatiquement, au plus tard quatre jours après l'envoi. Si elle est signalée, une copie est gardée trente jours pour l'examiner.</p>
         <p className="mt-2">Tu peux aussi l'effacer toi-même depuis <Link className="lien" href="/profil#preuves">tes dernières preuves</Link>.</p>
       </section>
       <section className="mt-8">
@@ -33,6 +33,7 @@ export default async function Page() {
         <p className="mt-2">L'effacer supprime ta fiche, tes vidéos, tes quêtes, ton XP et tes badges. Tes versus en cours s'annulent et tes alliés gardent leurs propres résultats.</p>
         <DeleteAccount username={me.username!} />
       </section>
+      <p className="mt-8 flex flex-wrap gap-x-6 gap-y-2"><Link className="lien" href="/politique">Politique de confidentialité</Link><Link className="lien" href="/conditions">Conditions d'utilisation</Link></p>
     </>
   );
 }

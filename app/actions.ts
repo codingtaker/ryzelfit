@@ -9,7 +9,7 @@ import { prepareWeek } from "@/lib/coach";
 import { safeNext, type NotificationSettings, type Reward } from "@/lib/game";
 import { getUserId } from "@/lib/player";
 import { pushConfigured, sendNotifications, welcome } from "@/lib/push";
-import { eraseFolder, eraseVideos, eraseWithdrawn } from "@/lib/videos";
+import { eraseFolder, eraseVideos, eraseWithdrawn, keepReported } from "@/lib/videos";
 
 /** `retry` : panne technique, la même demande peut réussir plus tard. */
 export type Result = { error?: string; ok?: string; retry?: boolean };
@@ -62,6 +62,19 @@ export async function cancelRequest(id: string): Promise<Result> {
   if (error) return explain(error);
   revalidatePath("/", "layout");
   return {};
+}
+
+export async function reportPlayer(target: { player: string } | { proof: string; versus: boolean }, reason: string, details: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const video = "proof" in target;
+  const { data, error } = await supabase.rpc("report_player", {
+    p_player: video ? null : target.player, p_proof: video ? target.proof : null, p_versus: video && target.versus,
+    p_reason: reason, p_details: details,
+  }).single<{ report: string; source: string | null }>();
+  if (error) return explain(error);
+  // Le signalement est déjà enregistré : une copie manquée ne doit pas faire croire à un échec.
+  if (data.source) try { await keepReported(data.report, data.source); } catch (e) { console.error("Copie signalée", e); }
+  return { ok: "Signalement envoyé. Merci, nous allons l'examiner." };
 }
 
 export async function renewInvite(): Promise<Result> {

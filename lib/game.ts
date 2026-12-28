@@ -7,6 +7,15 @@ export type Quest = {
   title: string; instruction: string | null; sets: number; target: number; unit: Unit;
   xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null; expires_at: string | null;
 };
+/** Mêmes motifs que la table `reports`. */
+export const REPORT_REASONS = [
+  { id: "nudite", label: "Nudité ou contenu sexuel" },
+  { id: "violence", label: "Violence ou danger" },
+  { id: "harcelement", label: "Harcèlement ou haine" },
+  { id: "mineur", label: "Un enfant est en danger ou filmé" },
+  { id: "triche", label: "Triche" },
+  { id: "autre", label: "Autre" },
+];
 export type FriendRequest = { player: string; username: string; avatar: string; level: Profile["level"]; sent: boolean };
 export type Reward = { id: string; kind: "titre" | "cadre"; name: string };
 export type Profile = {

@@ -2,6 +2,7 @@
 
 import { useActionState, useState, useTransition } from "react";
 import { blockPlayer, deleteAccount, removeFriend, unblockPlayer, withdrawProof, type Result } from "@/app/actions";
+import { Report } from "./report";
 import { Message, Submit } from "./ui";
 
 function useAction() {
@@ -24,7 +25,8 @@ export function FriendMenu({ id, name }: { id: string; name: string }) {
         <button className="btn btn-pierre" disabled={pending} onClick={() => run(() => removeFriend(id))}>Retirer</button>
         <button className="btn btn-braise" disabled={pending} onClick={() => run(() => blockPlayer(id))}>Bloquer</button>
       </div>
-      <button className="lien justify-self-start text-cendre" disabled={pending} onClick={() => setOpen(false)}>Annuler</button>
+      <Report target={{ player: id }} name={name} />
+      <button className="lien justify-self-start text-cendre" disabled={pending} onClick={() => setOpen(false)}>Fermer</button>
     </div>
   );
 }

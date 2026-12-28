@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { prepareNight } from "@/lib/coach";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { eraseVideos } from "@/lib/videos";
+import { eraseOldReports, eraseVideos } from "@/lib/videos";
 
 export const maxDuration = 60;
 
@@ -49,5 +49,7 @@ export async function GET(request: Request) {
     if (e3) return Response.json({ error: e3.message, settled, purged }, { status: 500 });
     purged += paths.length;
   }
+  try { await eraseOldReports(admin); }
+  catch (e) { return Response.json({ error: e instanceof Error ? e.message : "Signalements non nettoyés", settled, purged }, { status: 500 }); }
   return Response.json({ settled, purged, coach: await prepareNight() });
 }
