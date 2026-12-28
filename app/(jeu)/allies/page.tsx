@@ -7,6 +7,7 @@ import { NudgeButton } from "@/components/motivation";
 import { ProofReview } from "@/components/proof-review";
 import { Flame } from "@/components/logo";
 import { days, goal, levelName, nf, rankOf, type Quest, type Reward } from "@/lib/game";
+import { publicOrigin } from "@/lib/site";
 import { getFlames, getFriends, getRequests, openDay, requirePlayer } from "@/lib/player";
 
 type Row = { id: string; path: string; reported: number; gesture: string; user_id: string; quests: Quest };
@@ -34,7 +35,7 @@ export default async function Page() {
 
   const waiting = new Map((nudges as { user_id: string; sent: boolean }[] | null)?.map((n) => [n.user_id, n.sent]));
   const h = await headers();
-  const origin = `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+  const origin = publicOrigin(h.get("host"), h.get("x-forwarded-proto"));
   const progress = (id: string) => {
     const quests = theirs?.filter((q) => q.user_id === id && !(q.source === "surprise" && q.status === "a_faire")) ?? [];
     if (!quests.length) return "Rien de prévu aujourd'hui";
