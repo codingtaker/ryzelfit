@@ -10,7 +10,8 @@ for (const u of [A, B, C, D]) await q("insert into auth.users values ($1)", [u])
 const onboard = (u, n) => as(u, `select complete_onboarding($1,'debutant','UTC','forme','aucun',5::smallint,'')`, [n]);
 await onboard(A, "Alpha"); await onboard(B, "Beta"); await onboard(C, "Gamma");
 await q("insert into friendships values ($1,$2)", [A, C]);
-await migrate(files.slice(NEW));
+// La règle du lien a changé ensuite : voir invitations.test.mjs.
+await migrate(files.slice(NEW, files.findIndex((f) => f.endsWith("_invitations.sql"))));
 const friends = async (a, b) => (await q("select private.are_friends($1,$2) f", [a, b]))[0].f;
 assert.ok(await friends(A, C));
 ok("alliances existantes conservées");

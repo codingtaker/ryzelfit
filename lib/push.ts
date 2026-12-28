@@ -47,7 +47,7 @@ function write(claim: Claim): { push: Push; ttl: number } {
       const { de, accepte } = claim.details;
       const who = de.length > 2 ? `${de[0]} et ${de.length - 1} autres joueurs` : names(de);
       return { ttl: 24 * HOUR, push: accepte
-        ? { title: `${who} ${de.length > 1 ? "ont" : "a"} accepté ta demande`, body: "Vous êtes alliés. Envoie une première quête.", url: "/allies", tag: "ami" }
+        ? { title: de.length > 1 ? `${who} sont tes nouveaux alliés` : `${who} a accepté de s'entraîner avec toi`, body: "Vous êtes alliés. Envoie une première quête.", url: "/allies", tag: "ami" }
         : { title: `${who} ${de.length > 1 ? "veulent" : "veut"} devenir ton allié`, body: "Accepte ou refuse la demande.", url: "/allies", tag: "ami" } };
     }
     case "surprise": {
