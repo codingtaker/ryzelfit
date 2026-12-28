@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 
 const TABS = [
   { href: "/", label: "Quêtes", d: "M6 3h12v18l-6-4-6 4zM9 8h6M9 12h6" },
@@ -13,16 +14,21 @@ const TABS = [
 
 export function Nav({ allies, arena }: { allies: number; arena: number }) {
   const path = usePathname();
+  // L'onglet touché s'allume tout de suite, sans attendre que la page arrive.
+  const [tapped, setTapped] = useState<string | null>(null);
+  useEffect(() => setTapped(null), [path]);
+  const shown = tapped ?? path;
   return (
     <nav aria-label="Navigation principale" className="fixed inset-x-0 bottom-0 z-10 border-t border-joint bg-nuit pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto grid max-w-lg grid-cols-5">
         {TABS.map((t) => {
-          const active = path === t.href;
+          const active = shown === t.href;
           const count = t.href === "/allies" ? allies : t.href === "/arene" ? arena : 0;
           return (
             <li key={t.href}>
-              <Link href={t.href} aria-current={active ? "page" : undefined}
-                className={`relative grid min-h-16 place-items-center content-center gap-0.5 text-base ${active ? "text-laiton" : "text-cendre"}`}>
+              <Link href={t.href} aria-current={path === t.href ? "page" : undefined}
+                onClick={(e) => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) setTapped(t.href); }}
+                className={`relative grid min-h-16 touch-manipulation select-none place-items-center content-center gap-0.5 text-base active:bg-dalle ${active ? "text-laiton" : "text-cendre"}`}>
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={t.d} /></svg>
                 {t.label}
                 {count > 0 && (
