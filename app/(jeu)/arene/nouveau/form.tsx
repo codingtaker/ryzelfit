@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { proposeVersus } from "@/app/actions";
 import { Message, Submit } from "@/components/ui";
-import { days, UNITS, VERSUS_DAYS, VERSUS_MODES, versusGoal, type Level, type Unit } from "@/lib/game";
+import { days, UNITS, VERSUS_DAYS, VERSUS_MODES, versusGoal, versusMax, type Level, type Unit } from "@/lib/game";
 
 type Props = {
   level: Level;
@@ -18,13 +18,25 @@ export function VersusForm({ level, friends, exercises }: Props) {
     opponent: friends[0].id, exercise: exercises.find((e) => e.id === "pompes")?.id ?? exercises[0].id,
     mode: "equitable", days: "3", stake: "",
   });
+  // Vide tant que le joueur n'a rien changé : la suggestion suit alors l'exercice, la durée et l'adversaire.
+  const [goal, setGoal] = useState<string>();
+  const [rivalGoal, setRivalGoal] = useState<string>();
+  const [same, setSame] = useState(true);
   const bind = (key: keyof typeof f) => ({
     name: key, value: f[key],
-    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [key]: e.target.value }),
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+      setF({ ...f, [key]: e.target.value });
+      if (key === "exercise" || key === "days") { setGoal(undefined); setRivalGoal(undefined); }
+    },
   });
   const rival = friends.find((x) => x.id === f.opponent)!;
   const exercise = exercises.find((x) => x.id === f.exercise)!;
   const goalOf = (l: Level) => versusGoal(exercise.daily[l], Number(f.days));
+  const [forMe, forRival] = [goalOf(level), goalOf(rival.level)];
+  // À égalité, on propose le plus petit des deux : il est à la portée de chacun.
+  const mine = goal ?? String(same ? Math.min(forMe, forRival) : forMe);
+  const theirs = same ? mine : rivalGoal ?? String(forRival);
+  const limits = { className: "champ", type: "number", inputMode: "numeric", min: 1, max: versusMax(exercise.unit, Number(f.days)), required: true } as const;
 
   return (
     <form action={action} className="mt-6 grid gap-7">
@@ -49,7 +61,22 @@ export function VersusForm({ level, friends, exercises }: Props) {
           ))}
         </div>
         {f.mode === "equitable" && (
-          <p className="mt-3 border-l-4 border-laiton pl-3">Objectifs sur {days(Number(f.days))} : <b>{goalOf(level)} {UNITS[exercise.unit]}</b> pour toi, <b>{goalOf(rival.level)}</b> pour {rival.name}.</p>
+          <div className="mt-4 grid gap-3 border-l-4 border-laiton pl-3">
+            <p className="font-bold">Objectif sur {days(Number(f.days))}, en {UNITS[exercise.unit]}</p>
+            <div className="grid grid-cols-2 gap-2">
+              {([[true, "Le même"], [false, "Un chacun"]] as const).map(([value, label]) => (
+                <label key={label} className="choix"><input type="radio" checked={same === value} onChange={() => { setSame(value); setGoal(undefined); setRivalGoal(undefined); }} /><span className="px-2! text-center">{label}</span></label>
+              ))}
+            </div>
+            <div className={`grid items-end gap-3 ${same ? "" : "grid-cols-2"}`}>
+              <label className="grid min-w-0 gap-2"><span className="truncate">{same ? "Pour vous deux" : "Pour toi"}</span>
+                <input {...limits} name="goal" value={mine} onChange={(e) => setGoal(e.target.value)} /></label>
+              {same ? <input type="hidden" name="rivalGoal" value={theirs} />
+                : <label className="grid min-w-0 gap-2"><span className="truncate">Pour {rival.name}</span>
+                    <input {...limits} name="rivalGoal" value={theirs} onChange={(e) => setRivalGoal(e.target.value)} /></label>}
+            </div>
+            <p className="text-cendre">Conseil selon vos niveaux : {forMe} pour toi, {forRival} pour {rival.name}.</p>
+          </div>
         )}
       </fieldset>
       <label className="grid gap-2"><span className="font-bold">Gage du perdant (facultatif)</span>

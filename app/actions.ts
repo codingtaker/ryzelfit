@@ -110,6 +110,7 @@ export async function createQuests(_: Result, form: FormData): Promise<Result> {
     p_for: form.getAll("for").map(String), p_title: text(form, "title"),
     p_sets: Number(form.get("sets")), p_target: Number(form.get("target")),
     p_unit: text(form, "unit"), p_level: text(form, "level"), p_dates: dates,
+    p_exercise: text(form, "exercise") === "autre" ? null : text(form, "exercise"),
   });
   if (error) return explain(error);
   after(() => sendNotifications(form.getAll("for").map(String)));
@@ -145,10 +146,13 @@ export async function reviewProof(id: string, accept: boolean, reaction: string 
 }
 
 export async function proposeVersus(_: Result, form: FormData): Promise<Result> {
+  // Absent en mode brut : la base garde l'objectif du niveau, qui n'y sert pas.
+  const goal = (key: string) => (form.has(key) ? Math.round(Number(form.get(key))) || 0 : null);
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("propose_versus", {
     p_opponent: text(form, "opponent"), p_exercise: text(form, "exercise"), p_mode: text(form, "mode"),
     p_days: Number(form.get("days")), p_stake: text(form, "stake"),
+    p_goal: goal("goal"), p_rival_goal: goal("rivalGoal"),
   });
   if (error) return explain(error);
   after(() => sendNotifications([text(form, "opponent")]));
