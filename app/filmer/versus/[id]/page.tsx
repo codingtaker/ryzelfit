@@ -15,6 +15,6 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!v || v.status !== "en_cours" || Date.parse(v.ends_at!) <= Date.now()) redirect("/arene");
   const mine = v.challenge_members.find((m) => m.user_id === me.id)!;
   const unit = UNITS[v.exercises.unit];
-  return <Recorder kind="versus" userId={me.id} targetId={v.id} title={v.exercises.name} unit={v.exercises.unit} move={moveOf(v.exercise_id, v.exercises.name)} gesture={day.gesture}
+  return <Recorder kind="versus" userId={me.id} targetId={v.id} title={v.exercises.name} unit={v.exercises.unit} move={moveOf(v.exercise_id, v.exercises.name, v.exercises.unit)} gesture={day.gesture}
     goal={v.mode === "equitable" ? `${mine.total} sur ${mine.goal} ${unit}, versus de ${days(v.days)}` : `${mine.total} ${unit} au compteur, versus de ${days(v.days)}`} />;
 }

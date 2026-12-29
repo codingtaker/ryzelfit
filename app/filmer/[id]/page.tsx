@@ -12,5 +12,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   ]);
   if (!quest || !friends.length || !["a_faire", "refusee"].includes(quest.status)) redirect("/");
   return <Recorder kind="quete" userId={me.id} targetId={quest.id} title={quest.title} goal={goal(quest)} unit={quest.unit}
-    total={quest.sets * quest.target} gesture={day.gesture} move={quest.unit === "reps" ? moveOf(quest.exercise_id, quest.title) : null} friends={friends.map((f) => ({ id: f.id, name: f.username! }))} />;
+    total={quest.sets * quest.target} gesture={day.gesture} move={moveOf(quest.exercise_id, quest.title, quest.unit)} friends={friends.map((f) => ({ id: f.id, name: f.username! }))} />;
 }

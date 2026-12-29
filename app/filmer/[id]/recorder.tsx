@@ -225,7 +225,9 @@ export function Recorder(props: Props) {
         <h1 className="text-4xl">Ta preuve : {title}</h1>
         <video src={clip.url} controls playsInline className="max-h-[50dvh] w-full rounded bg-black" />
         <label className="grid gap-2"><span className="font-bold">Total fait, en {UNITS[unit]}</span>
-          {!!count?.reps && <span>Le coach en a vu <b>{count.reps}</b>, dont <b>{count.good}</b> bien {count.good > 1 ? "faites" : "faite"}. Il peut se tromper : corrige si besoin.</span>}
+          {!!count?.reps && <span>{unit === "secondes"
+            ? <>Le coach a compté <b>{count.reps}</b> s, dont <b>{count.good}</b> bien {count.good > 1 ? "tenues" : "tenue"}. Il</>
+            : <>Le coach en a vu <b>{count.reps}</b>, dont <b>{count.good}</b> bien {count.good > 1 ? "faites" : "faite"}. Il</>} peut se tromper : corrige si besoin.</span>}
           <input className="champ" type="number" inputMode="numeric" min={1} max={10000} value={reported} onChange={(e) => setReported(e.target.value)} />
         </label>
         {props.kind === "quete" ? <label className="grid gap-2"><span className="font-bold">Qui valide ?</span>
@@ -274,7 +276,7 @@ export function Recorder(props: Props) {
           <p>Deux minutes au maximum. Mets en pause entre tes séries : le repos n'est pas filmé.</p>
           {props.move && <div>
             <button className="lien" aria-pressed={coach} onClick={switchCoach}>{coach ? "Couper le coach visuel" : "Essayer le coach visuel"}</button>
-            <p className="text-cendre">{coach ? "Pose ton téléphone à deux ou trois mètres, de profil." : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
+            <p className="text-cendre">{coach ? `Pose ton téléphone à deux ou trois mètres, de profil. ${props.move === "gainage" ? "Bip clair toutes les 10 secondes. Bip grave : corrige." : "Bip clair : bien. Bip grave : corrige."}` : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
           </div>}
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <button className="btn btn-braise" disabled={!ready} onClick={countdown}>Filmer dans {COUNTDOWN} secondes</button>
