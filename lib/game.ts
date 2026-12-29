@@ -121,12 +121,14 @@ export type Versus = {
 };
 export const VERSUS_XP = 50;
 export const VERSUS_MODES: { id: VersusMode; name: string; hint: string }[] = [
-  { id: "equitable", name: "Équitable", hint: "Chacun vise l'objectif de son niveau. Le plus haut pourcentage gagne, 150 % au maximum." },
+  { id: "equitable", name: "Équitable", hint: "Chacun vise un objectif, que tu fixes. Le plus haut pourcentage gagne, 150 % au maximum." },
   { id: "brut", name: "Brut", hint: "Le plus grand total gagne, sans tenir compte du niveau." },
 ];
 export const VERSUS_DAYS = [1, 3, 7] as const;
 /** Même calcul que propose_versus() : une semaine laisse deux jours de repos. */
 export const versusGoal = (daily: number, duration: number) => daily * Math.min(duration, 5);
+/** Même limite que propose_versus(). */
+export const versusMax = (unit: Unit, duration: number) => ({ reps: 500, secondes: 3600, minutes: 180 })[unit] * Math.min(duration, 5);
 export const percent = (n: number) => `${nf.format(Math.floor(n))} %`;
 
 export function endTime(iso: string, timeZone: string) {

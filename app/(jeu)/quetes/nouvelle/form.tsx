@@ -3,32 +3,54 @@
 import { useActionState, useState } from "react";
 import { createQuests } from "@/app/actions";
 import { Message, Submit } from "@/components/ui";
-import { LEVELS, UNITS, type Level } from "@/lib/game";
+import { LEVELS, UNITS, type Level, type Unit } from "@/lib/game";
 
 const DAYS = [[1, "Lun"], [2, "Mar"], [3, "Mer"], [4, "Jeu"], [5, "Ven"], [6, "Sam"], [0, "Dim"]] as const;
 
-export function QuestForm({ today, level, players }: { today: string; level: Level; players: { id: string; name: string }[] }) {
+export type Exercise = { id: string; name: string; unit: Unit; equipment: string };
+const GEAR = [["aucun", "Sans matériel"], ["elastiques", "Avec élastiques"], ["halteres", "Avec haltères"], ["salle", "En salle"]] as const;
+/** De quoi partir : des séries pour des répétitions, une seule durée pour des minutes. */
+const START: Record<Unit, { sets: string; target: string }> = {
+  reps: { sets: "3", target: "10" }, secondes: { sets: "3", target: "30" }, minutes: { sets: "1", target: "15" },
+};
+
+export function QuestForm({ today, level, players, exercises }: { exercises: Exercise[]; today: string; level: Level; players: { id: string; name: string }[] }) {
   const [result, action] = useActionState(createQuests, {});
   // Champs contrôlés : la saisie survit à un message d'erreur.
-  const [f, setF] = useState({ title: "", sets: "3", target: "10", unit: "reps", date: today, weeks: "1", level: level as string });
+  const [f, setF] = useState({ exercise: "", title: "", sets: "3", target: "10", unit: "reps", date: today, weeks: "1", level: level as string });
   const [who, setWho] = useState([players[0].id]);
   const [days, setDays] = useState<number[]>([]);
   const bind = (key: keyof typeof f) => ({
     name: key, value: f[key],
     onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [key]: e.target.value }),
   });
+  const chosen = exercises.find((e) => e.id === f.exercise);
+  const choose = (id: string) => {
+    const unit = exercises.find((e) => e.id === id)?.unit;
+    setF({ ...f, exercise: id, ...(unit && unit !== f.unit ? { unit, ...START[unit] } : {}) });
+  };
   const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
   return (
     <form action={action} className="mt-6 grid gap-7">
       <label className="grid gap-2"><span className="font-bold">Exercice</span>
-        <input className="champ" {...bind("title")} placeholder="Pompes" minLength={2} maxLength={60} required />
+        <select className="champ" name="exercise" value={f.exercise} onChange={(e) => choose(e.target.value)} required>
+          <option value="" disabled>Choisis un exercice</option>
+          {GEAR.map(([gear, label]) => (
+            <optgroup key={gear} label={label}>{exercises.filter((e) => e.equipment === gear).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>
+          ))}
+          <option value="autre">Autre exercice…</option>
+        </select>
       </label>
+      {f.exercise === "autre" && <label className="grid gap-2"><span className="font-bold">Nom de l'exercice</span>
+        <input className="champ" {...bind("title")} placeholder="Corde à sauter" minLength={2} maxLength={60} required />
+      </label>}
       <div className="grid grid-cols-[1fr_1fr_2fr] gap-3">
         <label className="grid gap-2"><span className="font-bold">Séries</span><input className="champ" {...bind("sets")} type="number" inputMode="numeric" min={1} max={10} required /></label>
         <label className="grid gap-2"><span className="font-bold">Par série</span><input className="champ" {...bind("target")} type="number" inputMode="numeric" min={1} max={500} required /></label>
         <label className="grid gap-2"><span className="font-bold">Unité</span>
-          <select className="champ" {...bind("unit")}>{Object.entries(UNITS).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
+          {chosen ? <><input type="hidden" name="unit" value={chosen.unit} /><span className="champ flex items-center text-cendre">{UNITS[chosen.unit]}</span></>
+            : <select className="champ" {...bind("unit")}>{Object.entries(UNITS).map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>}
         </label>
       </div>
       <fieldset><legend className="mb-2 font-bold">Pour qui</legend>

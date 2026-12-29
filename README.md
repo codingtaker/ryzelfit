@@ -104,6 +104,10 @@ Le joueur choisit un ou plusieurs alliés, ou tous d'un coup. Les juges et leurs
 - Tous doivent valider ; un seul refus refuse la preuve. Sans réponse sous 24 heures, elle est acceptée.
 - « Les défier » envoie aussi la même quête aux juges, pour le jour même (cinq quêtes ajoutées au maximum par joueur).
 
+## Objectifs des versus
+
+L'auteur du défi fixe l'objectif : le même pour les deux, ou un chacun. L'application propose celui du niveau (table `exercise_goals`). L'adversaire le voit avant d'accepter.
+
 ## Saisons
 
 Un classement par mois entre alliés, remis à zéro le 1er. Première saison : janvier 2027 (`private.first_season()`).
