@@ -97,6 +97,15 @@ Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves 
 - La règle du jour ne change pas : une vidéo envoyée après minuit est refusée, sauf second essai.
 - La déconnexion efface tout cela du téléphone, après un avertissement s'il reste une vidéo.
 
+## Coach visuel (essai)
+
+Pendant le film, un squelette vert ou rouge juge les squats et les pompes. Le joueur l'active lui-même. Il conseille ; l'allié garde le dernier mot.
+
+- L'analyse se fait sur le téléphone avec MediaPipe : aucune image ne part ailleurs, et rien n'est gravé dans la vidéo.
+- Règles et seuils : `lib/pose.ts`. Affichage : `components/coach-overlay.tsx`.
+- Moteur : `public/pose/v1`, gardé un an par le téléphone. Pour le changer ou mettre MediaPipe à jour, crée un dossier `v2` et remplace `v1` dans le code. `scripts/pose.mjs` y copie la bibliothèque avant chaque build.
+- Téléphone trop lent ou moteur absent : le coach se coupe, la vidéo continue.
+
 ## Coach IA
 
 Le coach compose une semaine de quêtes avec [Rodium AI](https://www.rodiumai.io/docs), service prépayé. Pour l'activer, remplis `RODIUM_API_KEY` et `SUPABASE_SECRET_KEY`. `RODIUM_MODEL` change de modèle ; il doit accepter les réponses JSON.

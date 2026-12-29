@@ -3,6 +3,10 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   async headers() {
     return [{
+      // Moteur du coach visuel : 10 Mo, gardés par le téléphone. Le dossier change à chaque version.
+      source: "/pose/:path*",
+      headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+    }, {
       source: "/(.*)",
       headers: [
         { key: "X-Content-Type-Options", value: "nosniff" },

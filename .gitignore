@@ -6,3 +6,5 @@ next-env.d.ts
 .vercel
 .env
 play-store/video/*.mp4
+# Copiés depuis node_modules par scripts/pose.mjs
+public/pose/v1/vision_*

@@ -52,5 +52,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/|api/|\\.well-known/|manifest.webmanifest|sw.js$|hors-ligne$|.*\\.(?:png|svg|ico|woff2?)$).*)"],
+  matcher: ["/((?!_next/|api/|\\.well-known/|pose/|manifest.webmanifest|sw.js$|hors-ligne$|.*\\.(?:png|svg|ico|woff2?)$).*)"],
 };
