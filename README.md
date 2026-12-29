@@ -97,6 +97,14 @@ Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves 
 - La règle du jour ne change pas : une vidéo envoyée après minuit est refusée, sauf second essai.
 - La déconnexion efface tout cela du téléphone, après un avertissement s'il reste une vidéo.
 
+## Saisons
+
+Un classement par mois entre alliés, remis à zéro le 1er. Première saison : janvier 2027 (`private.first_season()`).
+
+- Le mois se compte en UTC pour tous. L'XP compte le jour où la preuve est validée.
+- À la fin du mois, le résultat est figé dans `season_results`, à la première visite ou par la tâche de nuit : podium, et badge de régularité à partir de 12 jours actifs.
+- L'XP totale et le rang ne bougent pas.
+
 ## Coach visuel (essai)
 
 Pendant le film, un squelette vert ou rouge juge les squats, les fentes, les pompes et le gainage. Le joueur l'active lui-même. Il conseille ; l'allié garde le dernier mot.

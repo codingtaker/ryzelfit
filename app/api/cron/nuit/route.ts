@@ -25,6 +25,10 @@ export async function GET(request: Request) {
   const { data: settled, error } = await admin.rpc("settle_expired_proofs");
   if (error) return Response.json({ error: error.message }, { status: 500 });
 
+  // Après les validations. Un échec ici ne doit pas empêcher d'effacer les vidéos : la nuit suivante rattrape.
+  const { data: seasons, error: e0 } = await admin.rpc("close_all_seasons");
+  if (e0) console.error("Saisons", e0.message);
+
   const ago = (hours: number) => new Date(Date.now() - hours * HOUR).toISOString();
   const expired = `reviewed_at.lt.${ago(24)},created_at.lt.${ago(72)},status.eq.retiree`;
   let purged = 0;
@@ -51,5 +55,5 @@ export async function GET(request: Request) {
   }
   try { await eraseOldReports(admin); }
   catch (e) { return Response.json({ error: e instanceof Error ? e.message : "Signalements non nettoyés", settled, purged }, { status: 500 }); }
-  return Response.json({ settled, purged, coach: await prepareNight() });
+  return Response.json({ settled, purged, seasons, coach: await prepareNight() });
 }

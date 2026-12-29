@@ -93,6 +93,24 @@ export const BADGES: { id: string; name: string; how: string; mark: string }[] =
 ];
 export const days = (n: number) => `${n} jour${n > 1 ? "s" : ""}`;
 
+export type SeasonResult = { month: string; xp: number; active_days: number; place: number | null; players: number; regular: boolean };
+/** Même seuil que private.close_seasons(). */
+export const REGULAR_DAYS = 12;
+/** « de janvier », « d'avril » ; ou « janvier 2027 » pour l'historique. Les mois se comptent en UTC, comme en base. */
+export function seasonName(month: string, short = true) {
+  const d = new Date(`${month.slice(0, 7)}-01T00:00:00Z`);
+  if (!short) return new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }).format(d);
+  const name = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" }).format(d);
+  return (/^[ao]/.test(name) ? "d'" : "de ") + name;
+}
+/** Jours restants dans le mois, celui-ci compris. */
+export const seasonLeft = (now = new Date()) =>
+  Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1) - now.getTime()) / 864e5);
+export function seasonEnd() {
+  const left = seasonLeft();
+  return left <= 1 ? "Dernier jour de la saison." : `Se termine dans ${left} jours.`;
+}
+
 export type VersusMode = "brut" | "equitable";
 export type Versus = {
   id: string; created_by: string | null; exercise_id: string; mode: VersusMode; days: number; stake: string | null;

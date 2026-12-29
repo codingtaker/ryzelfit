@@ -2,11 +2,12 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { AvatarPicker } from "@/components/avatar-picker";
 import { BadgeMark } from "@/components/badges";
+import { SeasonHistory } from "@/components/seasons";
 import { WithdrawProof } from "@/components/privacy-actions";
 import { RewardPicker } from "@/components/motivation";
 import { SignOut } from "@/components/push-actions";
 import { RankSigil, XpWick } from "@/components/sigils";
-import { BADGES, days, levelName, longDate, RANKS, nf, type Reward } from "@/lib/game";
+import { BADGES, days, levelName, longDate, RANKS, nf, type Reward, type SeasonResult } from "@/lib/game";
 import { getFlames, requirePlayer } from "@/lib/player";
 
 type Proof = { id: string; status: string; reaction: string | null; auto_validated: boolean; purged_at: string | null; created_at: string };
@@ -29,9 +30,12 @@ export default async function Page() {
     ...quests!.map((p) => ({ ...p, versus: false, title: p.quests.title })),
     ...versus!.map((p) => ({ ...p, versus: true, title: `Versus : ${p.challenges.exercises.name}` })),
   ].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, 20);
-  const [flames, { data: won }, { data: chests }] = await Promise.all([
+  const [flames, { data: won }, { data: chests }, { data: seasons }, { data: season }] = await Promise.all([
     getFlames(), supabase.from("user_badges").select("badge").eq("user_id", me.id),
     supabase.from("chests").select("rewards(id, kind, name)").eq("user_id", me.id).order("opened_at").returns<{ rewards: Reward | null }[]>(),
+    supabase.from("season_results").select("month, xp, active_days, place, players, regular").eq("user_id", me.id)
+      .order("month", { ascending: false }).returns<SeasonResult[]>(),
+    supabase.rpc("season_ranking"),
   ]);
   const rewards = chests?.flatMap((c) => c.rewards ?? []) ?? [];
   const flame = flames.get(me.id)!;
@@ -69,6 +73,7 @@ export default async function Page() {
           })}
         </ul>
       </section>
+      <SeasonHistory results={seasons ?? []} mine={(season as { user_id: string; xp: number; active_days: number }[] | null)?.find((s) => s.user_id === me.id)} />
       <section className="mt-8">
         <h2 className="text-2xl">Titres et cadres</h2>
         {rewards.length ? <RewardPicker rewards={rewards} title={me.title} frame={me.frame} />

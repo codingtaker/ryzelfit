@@ -306,6 +306,12 @@ export async function markBadgesSeen(): Promise<void> {
   revalidatePath("/");
 }
 
+export async function markSeasonsSeen(): Promise<void> {
+  const supabase = await supabaseServer();
+  await supabase.rpc("mark_seasons_seen");
+  revalidatePath("/");
+}
+
 export async function savePush(input: { endpoint: string; p256dh: string; auth: string }): Promise<Result> {
   const id = await getUserId();
   if (!id) redirect("/connexion");
