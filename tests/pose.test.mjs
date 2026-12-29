@@ -47,7 +47,10 @@ test("les gestes reconnus", () => {
   assert.equal(moveOf("fentes", "x", "reps"), "fente");
   assert.equal(moveOf("gainage", "x", "secondes"), "gainage");
   for (const e of ["gainage_lateral", "squats_sautes", "pompes_declinees"]) assert.equal(moveOf(e, "Squats", "reps"), null);
-  assert.equal(moveOf(null, "Courir 5 km", "reps"), null);
+  for (const t of ["20 pompes", "Faire des pompes !", "Push-ups", "3 x 10 pompes"]) assert.equal(moveOf(null, t, "reps"), "pompe", t);
+  assert.equal(moveOf(null, "Pompes sur les genoux", "reps"), "pompe_genoux");
+  assert.equal(moveOf("squats_goblet", "x", "reps"), "squat");
+  for (const t of ["Courir 5 km", "Squats sautés", "Pompes déclinées", "Pompes et squats"]) assert.equal(moveOf(null, t, "reps"), null, t);
   // L'unité doit suivre : on ne compte pas des secondes de squats.
   assert.equal(moveOf(null, "Squats", "secondes"), null);
   assert.equal(moveOf(null, "Gainage", "reps"), null);

@@ -4,7 +4,7 @@ import { DeleteQuest } from "./delete-quest";
 import { PainButton } from "./coach-actions";
 import { Seal } from "./sigils";
 
-export function QuestCard({ quest: q, canFilm, from, note }: { quest: Quest; canFilm: boolean; from?: string; note?: string }) {
+export function QuestCard({ quest: q, canFilm, from, note, votes }: { quest: Quest; canFilm: boolean; from?: string; note?: string; votes?: { judges: number; yes: number } }) {
   const own = q.source === "perso" || q.source === "ami";
   return (
     <article className="contrat p-4 pl-5">
@@ -19,7 +19,8 @@ export function QuestCard({ quest: q, canFilm, from, note }: { quest: Quest; can
         <Seal status={q.status} />
       </div>
       {q.status === "refusee" && <p className="mt-2 text-sang">{canFilm ? "Preuve refusée. Il te reste un essai." : "Plus d'essai possible pour cette quête."}</p>}
-      {q.status === "en_attente" && <p className="mt-2 text-cendre">Ton ami a 24 heures pour regarder ta vidéo.</p>}
+      {q.status === "en_attente" && <p className="mt-2 text-cendre">{votes && votes.judges > 1
+        ? `${votes.yes} allié${votes.yes > 1 ? "s" : ""} sur ${votes.judges} ${votes.yes > 1 ? "ont" : "a"} validé. Les autres ont 24 heures.` : "Ton ami a 24 heures pour regarder ta vidéo."}</p>}
       {q.instruction && canFilm && <p className="mt-2 text-cendre">{q.instruction}</p>}
       {(canFilm || (own && q.status === "a_faire")) && (
         <div className="mt-4 flex items-center gap-4">

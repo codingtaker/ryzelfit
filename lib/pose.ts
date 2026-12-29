@@ -19,8 +19,11 @@ export function moveOf(exercise: string | null, title: string, unit: string): Mo
   const names: Record<string, Move> = {
     squats: "squat", squat: "squat", fentes: "fente", fente: "fente", pompes: "pompe", pompe: "pompe",
     pompes_genoux: "pompe_genoux", "pompes sur les genoux": "pompe_genoux", gainage: "gainage", planche: "gainage",
+    squats_goblet: "squat", squats_elastique: "squat", "push up": "pompe", "push ups": "pompe", pushup: "pompe", pushups: "pompe", "pompes genoux": "pompe_genoux",
   };
-  const move = names[exercise ?? plain(title)] ?? null;
+  // « 20 pompes », « Faire des squats ! » : le nombre et les petits mots ne changent pas l'exercice.
+  const short = plain(title).replace(/[^a-z]+/g, " ").replace(/\b(faire|fais|fait|des|les|de|x|serie|series|rep|reps|repetitions?)\b/g, " ").replace(/ +/g, " ").trim();
+  const move = names[exercise ?? plain(title)] ?? (exercise ? null : names[short]) ?? null;
   return unit === (move === "gainage" ? "secondes" : "reps") ? move : null;
 }
 

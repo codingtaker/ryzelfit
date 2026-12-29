@@ -18,7 +18,7 @@ export default async function Page() {
   await refreshRaids();
   await Promise.all([supabase.rpc("claim_badges"), supabase.rpc("claim_seasons")]);
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
-  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }, { data: seasons }] = await Promise.all([
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }, { data: seasons }, { data: votes }] = await Promise.all([
     getFriends(),
     supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
       .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
@@ -32,6 +32,7 @@ export default async function Page() {
     supabase.rpc("chest_status").single<{ days: number; ready: boolean; opened: boolean }>(),
     supabase.from("season_results").select("month, xp, active_days, place, players, regular").eq("user_id", me.id)
       .is("seen_at", null).order("month", { ascending: false }).returns<SeasonResult[]>(),
+    supabase.rpc("my_votes"),
   ]);
   if (error) throw new Error(error.message);
 
@@ -62,7 +63,7 @@ export default async function Page() {
 
   const canFilm = (q: Quest) => friends.length > 0 && (q.status === "a_faire" || canRetry(q));
   const card = (q: Quest) => (
-    <QuestCard key={q.id} quest={q} canFilm={canFilm(q)}
+    <QuestCard key={q.id} quest={q} canFilm={canFilm(q)} votes={(votes as { quest_id: string; judges: number; yes: number }[] | null)?.find((v) => v.quest_id === q.id)}
       note={q.source === "surprise" && q.status === "a_faire" ? `Double XP, jusqu'à ${closing.format(new Date(q.expires_at!))}` : q.source === "retour" && q.status !== "validee" ? "30 XP de bonus" : undefined}
       from={q.source === "ami" ? names[q.created_by ?? ""] ?? "un ami" : undefined} />
   );

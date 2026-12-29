@@ -11,16 +11,15 @@ import { days, goal, levelName, nf, rankOf, seasonEnd, seasonName, type Quest, t
 import { publicOrigin } from "@/lib/site";
 import { getFlames, getFriends, getRequests, openDay, requirePlayer } from "@/lib/player";
 
-type Row = { id: string; path: string; reported: number; gesture: string; user_id: string; quests: Quest };
+type Row = { id: string; path: string; reported: number; gesture: string; user_id: string; quest: Quest; judges: number; yes: number };
 
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const { today } = await openDay();
-  const [friends, { data: invite }, { data: proofs, error }, flames, { data: ranking }, { data: nudges }, { data: rewards }, requests, { data: seasonRows }] = await Promise.all([
+  const [friends, { data: invite }, { data: reviews, error }, flames, { data: ranking }, { data: nudges }, { data: rewards }, requests, { data: seasonRows }] = await Promise.all([
     getFriends(),
     supabase.from("invites").select("code").eq("user_id", me.id).single(),
-    supabase.from("proofs").select("id, path, reported, gesture, user_id, quests(*)")
-      .eq("reviewer_id", me.id).eq("status", "en_attente").order("created_at").returns<Row[]>(),
+    supabase.rpc("my_reviews"),
     getFlames(),
     supabase.rpc("week_ranking"),
     supabase.rpc("nudge_status"),
@@ -30,6 +29,7 @@ export default async function Page() {
   ]);
   if (error) throw new Error(error.message);
 
+  const proofs = reviews as Row[];
   const { data: urls } = proofs.length
     ? await supabase.storage.from("preuves").createSignedUrls(proofs.map((p) => p.path), 3600) : { data: [] };
   const { data: theirs } = await supabase.from("quests").select("user_id, status, source")
@@ -55,8 +55,8 @@ export default async function Page() {
         <section className="mt-6 grid gap-6">
           <h2 className="text-2xl">Preuves à valider</h2>
           {proofs.map((p, i) => (
-            <ProofReview key={p.id} id={p.id} url={urls?.[i]?.signedUrl ?? null} title={p.quests.title} goal={goal(p.quests)}
-              unit={p.quests.unit} reported={p.reported} gesture={p.gesture}
+            <ProofReview key={p.id} id={p.id} url={urls?.[i]?.signedUrl ?? null} title={p.quest.title} goal={goal(p.quest)} judges={p.judges} yes={p.yes}
+              unit={p.quest.unit} reported={p.reported} gesture={p.gesture}
               name={friends.find((f) => f.id === p.user_id)?.username ?? "Un ancien allié"} />
           ))}
         </section>

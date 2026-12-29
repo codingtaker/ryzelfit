@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outbox } from "@/components/outbox";
-import { CoachOverlay, coachWanted, wantCoach, type Count } from "@/components/coach-overlay";
+import { CoachOverlay, coachWanted, testSound, wantCoach, type Count } from "@/components/coach-overlay";
 import { Message } from "@/components/ui";
 import { UNITS, type Unit } from "@/lib/game";
 import type { Move } from "@/lib/pose";
@@ -15,6 +15,7 @@ const MAX_SECONDS = 120;
 // Certains téléphones ignorent le débit demandé : on s'arrête avant la limite du serveur (15 Mo).
 const MAX_BYTES = 13 * 1024 * 1024;
 const COUNTDOWN = 5;
+const GROUP = "ryzelfit:juges";
 const FORMATS = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp8", "video/webm"];
 
 type Props = {
@@ -51,7 +52,19 @@ export function Recorder(props: Props) {
   const [series, setSeries] = useState(1);
   const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null);
   const [reported, setReported] = useState(props.kind === "quete" ? String(props.total) : "");
-  const [reviewer, setReviewer] = useState(friends[0]?.id ?? "");
+  const [judges, setJudges] = useState<string[]>(friends[0] ? [friends[0].id] : []);
+  const [challenge, setChallenge] = useState(false);
+  // On joue souvent avec les mêmes : le dernier groupe est repris.
+  useEffect(() => {
+    if (props.kind !== "quete") return;
+    try {
+      const last = JSON.parse(localStorage.getItem(GROUP) ?? "[]") as string[];
+      const known = props.friends.filter((f) => last.includes(f.id)).map((f) => f.id);
+      if (known.length) setJudges(known);
+    } catch { /* stockage refusé */ }
+    // Une seule fois, à l'ouverture.
+  }, []);
+  const everyone = judges.length === friends.length;
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
   const [coach, setCoach] = useState(false);
@@ -141,7 +154,7 @@ export function Recorder(props: Props) {
     setRest(0);
     setPhase("pause");
   }, []);
-  const countdown = () => { setLeft(COUNTDOWN); setPhase("decompte"); };
+  const countdown = () => { if (props.move && coach) testSound(); setLeft(COUNTDOWN); setPhase("decompte"); };
 
   // Un seul minuteur pour le décompte, l'enregistrement et le repos.
   useEffect(() => {
@@ -172,12 +185,14 @@ export function Recorder(props: Props) {
     if (!clip) return;
     const count = Number(reported);
     if (!Number.isInteger(count) || count < 1) return setError("Indique combien tu en as fait.");
+    if (props.kind === "quete" && !judges.length) return setError("Choisis au moins un ami pour valider.");
+    try { if (props.kind === "quete") localStorage.setItem(GROUP, JSON.stringify(judges)); } catch { /* stockage refusé */ }
     setSending(true);
     setError(undefined);
     // Même chemin à chaque essai : la base reconnaît une preuve déjà reçue.
     const id = parcel.current?.id ?? crypto.randomUUID();
     const p: Parcel = {
-      id, userId, kind: props.kind, targetId, title, reported: count, reviewer, type: clip.blob.type,
+      id, userId, kind: props.kind, targetId, title, reported: count, reviewers: judges, challenge, type: clip.blob.type,
       path: `${userId}/${targetId}/${id}.${clip.blob.type === "video/mp4" ? "mp4" : "webm"}`,
       data: parcel.current?.data ?? await clip.blob.arrayBuffer(), uploaded: parcel.current?.uploaded ?? false, createdAt: Date.now(),
     };
@@ -225,16 +240,27 @@ export function Recorder(props: Props) {
         <h1 className="text-4xl">Ta preuve : {title}</h1>
         <video src={clip.url} controls playsInline className="max-h-[50dvh] w-full rounded bg-black" />
         <label className="grid gap-2"><span className="font-bold">Total fait, en {UNITS[unit]}</span>
+          {coach && props.move && !count?.reps && <span className="text-cendre">Le coach n'a rien compté : il doit te voir en entier, de profil, à deux ou trois mètres.</span>}
           {!!count?.reps && <span>{unit === "secondes"
             ? <>Le coach a compté <b>{count.reps}</b> s, dont <b>{count.good}</b> bien {count.good > 1 ? "tenues" : "tenue"}. Il</>
             : <>Le coach en a vu <b>{count.reps}</b>, dont <b>{count.good}</b> bien {count.good > 1 ? "faites" : "faite"}. Il</>} peut se tromper : corrige si besoin.</span>}
           <input className="champ" type="number" inputMode="numeric" min={1} max={10000} value={reported} onChange={(e) => setReported(e.target.value)} />
         </label>
-        {props.kind === "quete" ? <label className="grid gap-2"><span className="font-bold">Qui valide ?</span>
-          <select className="champ" value={reviewer} onChange={(e) => setReviewer(e.target.value)}>
-            {friends.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </label> : <p className="text-cendre">Compte seulement ce que tu ajoutes avec cette vidéo. Ton adversaire la jugera.</p>}
+        {props.kind === "quete" ? <>
+          <fieldset><legend className="mb-2 font-bold">Qui valide ?</legend>
+            {friends.length > 1 && <button type="button" className="btn btn-pierre mb-2 w-full" onClick={() => setJudges(everyone ? [friends[0].id] : friends.map((f) => f.id))}>
+              {everyone ? "Un seul allié" : `Tous mes alliés (${friends.length})`}</button>}
+            <div className="grid grid-cols-2 gap-2">
+              {friends.map((f) => (
+                <label key={f.id} className="choix"><input type="checkbox" checked={judges.includes(f.id)}
+                  onChange={() => setJudges(judges.includes(f.id) ? judges.filter((x) => x !== f.id) : [...judges, f.id])} /><span className="truncate">{f.name}</span></label>
+              ))}
+            </div>
+            {judges.length > 1 && <p className="mt-2 text-cendre">Tous doivent valider, et un seul refus suffit à refuser. Sans réponse sous 24 heures, c'est accepté.</p>}
+          </fieldset>
+          <label className="choix"><input type="checkbox" checked={challenge} onChange={() => setChallenge(!challenge)} />
+            <span>{challenge && "✓ "}Défi : leur envoyer aussi la même quête pour aujourd'hui</span></label>
+        </> : <p className="text-cendre">Compte seulement ce que tu ajoutes avec cette vidéo. Ton adversaire la jugera.</p>}
         <Message result={{ error }} />
         <button className="btn btn-braise" onClick={send} disabled={sending}>{sending ? "Envoi de la vidéo…" : props.offline ? "Garder pour l'envoi" : "Envoyer la preuve"}</button>
         <button className="btn btn-pierre" disabled={sending} onClick={() => { setError(undefined); setPhase("camera"); setClip(null); }}>Refaire la vidéo</button>
@@ -274,9 +300,10 @@ export function Recorder(props: Props) {
         </> : <>
           <p className="text-xl">Commence par ce geste : <b className="text-laiton">{gesture.toLowerCase()}</b></p>
           <p>Deux minutes au maximum. Mets en pause entre tes séries : le repos n'est pas filmé.</p>
+          {!props.move && <p className="text-cendre">Le coach visuel ne suit pas cet exercice. Il connaît les squats, les fentes, les pompes et le gainage.</p>}
           {props.move && <div>
-            <button className="lien" aria-pressed={coach} onClick={switchCoach}>{coach ? "Couper le coach visuel" : "Essayer le coach visuel"}</button>
-            <p className="text-cendre">{coach ? `Pose ton téléphone à deux ou trois mètres, de profil. ${props.move === "gainage" ? "Bip clair toutes les 10 secondes. Bip grave : corrige." : "Bip clair : bien. Bip grave : corrige."}` : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
+            <button className="lien" aria-pressed={coach} onClick={switchCoach}>{coach ? "Couper le coach visuel" : "Activer le coach visuel"}</button>
+            <p className="text-cendre">{coach ? `Monte le volume, pose ton téléphone à deux ou trois mètres, et mets-toi de profil. ${props.move === "gainage" ? "Bip clair toutes les 10 secondes. Bip grave : corrige." : "Bip clair : bien. Bip grave : corrige."}` : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
           </div>}
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <button className="btn btn-braise" disabled={!ready} onClick={countdown}>Filmer dans {COUNTDOWN} secondes</button>
