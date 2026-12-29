@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Outbox } from "@/components/outbox";
+import { CoachOverlay, coachWanted, wantCoach, type Count } from "@/components/coach-overlay";
 import { Message } from "@/components/ui";
 import { UNITS, type Unit } from "@/lib/game";
+import type { Move } from "@/lib/pose";
 import { deliver, dropParcel, flushParcels, getParcel, keepParcel, type Parcel } from "@/lib/outbox";
 
 // Temps filmé : les pauses entre les séries ne comptent pas.
@@ -19,6 +21,8 @@ type Props = {
   userId: string; targetId: string; title: string; goal: string; unit: Unit; gesture: string;
   /** Sans réseau : la vidéo est seulement gardée, et on revient à la page hors ligne. */
   offline?: boolean; onLeave?: () => void;
+  /** Geste que le coach visuel sait lire. Absent : il n'est pas proposé. */
+  move?: Move | null;
 } & (
   | { kind: "quete"; total: number; friends: { id: string; name: string }[] }
   // En versus, l'adversaire juge et le total n'est pas prérempli : chacun annonce ce qu'il a fait.
@@ -50,6 +54,10 @@ export function Recorder(props: Props) {
   const [reviewer, setReviewer] = useState(friends[0]?.id ?? "");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
+  const [coach, setCoach] = useState(false);
+  const [count, setCount] = useState<Count | null>(null);
+  useEffect(() => { if (props.move) setCoach(coachWanted()); }, [props.move]);
+  const switchCoach = () => { wantCoach(!coach); setCoach(!coach); };
   const [safe, setSafe] = useState(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
 
@@ -122,6 +130,7 @@ export function Recorder(props: Props) {
     recorder.current = r;
     r.start(1000);
     setFilmed(0);
+    setCount(null);
     setSeries(1);
     setPhase("film");
   }, []);
@@ -216,6 +225,7 @@ export function Recorder(props: Props) {
         <h1 className="text-4xl">Ta preuve : {title}</h1>
         <video src={clip.url} controls playsInline className="max-h-[50dvh] w-full rounded bg-black" />
         <label className="grid gap-2"><span className="font-bold">Total fait, en {UNITS[unit]}</span>
+          {!!count?.reps && <span>Le coach en a vu <b>{count.reps}</b>, dont <b>{count.good}</b> bien {count.good > 1 ? "faites" : "faite"}. Il peut se tromper : corrige si besoin.</span>}
           <input className="champ" type="number" inputMode="numeric" min={1} max={10000} value={reported} onChange={(e) => setReported(e.target.value)} />
         </label>
         {props.kind === "quete" ? <label className="grid gap-2"><span className="font-bold">Qui valide ?</span>
@@ -238,6 +248,7 @@ export function Recorder(props: Props) {
         <div><h1 className="text-2xl">{title}</h1><p>{goal}</p></div>
         {props.onLeave ? <button className="lien" onClick={props.onLeave}>Quitter</button> : <Link className="lien" href={home}>Quitter</Link>}
       </header>
+      {props.move && coach && <CoachOverlay key={opening} video={live} move={props.move} mirrored={facing === "user"} counting={phase === "film"} onCount={setCount} />}
       <div className="relative grid grow place-items-center p-6 text-center">
         {phase === "decompte" && <p aria-live="assertive" className="font-titre text-[10rem] leading-none text-os [text-shadow:0_2px_24px_#000]">{left}</p>}
         {error && <div className="bg-nuit p-4 text-left"><Message result={{ error }} /></div>}
@@ -261,6 +272,10 @@ export function Recorder(props: Props) {
         </> : <>
           <p className="text-xl">Commence par ce geste : <b className="text-laiton">{gesture.toLowerCase()}</b></p>
           <p>Deux minutes au maximum. Mets en pause entre tes séries : le repos n'est pas filmé.</p>
+          {props.move && <div>
+            <button className="lien" aria-pressed={coach} onClick={switchCoach}>{coach ? "Couper le coach visuel" : "Essayer le coach visuel"}</button>
+            <p className="text-cendre">{coach ? "Pose ton téléphone à deux ou trois mètres, de profil." : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
+          </div>}
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <button className="btn btn-braise" disabled={!ready} onClick={countdown}>Filmer dans {COUNTDOWN} secondes</button>
             <button className="btn btn-pierre" onClick={() => setFacing(facing === "user" ? "environment" : "user")}>Retourner</button>
