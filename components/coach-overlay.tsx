@@ -102,7 +102,7 @@ export function CoachOverlay({ video, move, mirrored, counting, onCount }: {
         const resting = started && !now.counting;
         const next: Verdict = resting ? { reps: 0, good: 0, ...last, tone: "attente", hint: "Repos" }
           : coach.read(data.points, data.world, data.time, v?.videoWidth ? v.videoWidth / v.videoHeight : 1);
-        const sound = started && !resting ? beepFor(last, next) : null;
+        const sound = started && !resting ? beepFor(last, next, move === "gainage" ? 10 : 1) : null;
         if (sound && audio) beep(audio, sound);
         last = next;
         draw(data.points, next.tone);
@@ -126,7 +126,7 @@ export function CoachOverlay({ video, move, mirrored, counting, onCount }: {
         {state === "panne" && <p>Le coach n'a pas pu démarrer. Tu peux te filmer sans lui.</p>}
         {state === "pret" && <div className="flex items-center justify-between gap-4">
           <p className="text-2xl font-bold leading-tight" style={{ color }}>{verdict?.hint ?? "Place-toi en entier dans l'image"}</p>
-          {counting && <p className="font-titre text-5xl font-bold leading-none" aria-label={`${verdict?.reps ?? 0} répétitions`}>{verdict?.reps ?? 0}</p>}
+          {counting && <p className="font-titre text-5xl font-bold leading-none" aria-label={`${verdict?.reps ?? 0} ${move === "gainage" ? "secondes" : "répétitions"}`}>{verdict?.reps ?? 0}</p>}
         </div>}
       </div>
     </>

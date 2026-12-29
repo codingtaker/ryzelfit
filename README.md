@@ -99,7 +99,7 @@ Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves 
 
 ## Coach visuel (essai)
 
-Pendant le film, un squelette vert ou rouge juge les squats et les pompes. Le joueur l'active lui-même. Il conseille ; l'allié garde le dernier mot.
+Pendant le film, un squelette vert ou rouge juge les squats, les fentes, les pompes et le gainage. Le joueur l'active lui-même. Il conseille ; l'allié garde le dernier mot.
 
 - L'analyse se fait sur le téléphone avec MediaPipe : aucune image ne part ailleurs, et rien n'est gravé dans la vidéo.
 - Règles et seuils : `lib/pose.ts`. Affichage : `components/coach-overlay.tsx`.

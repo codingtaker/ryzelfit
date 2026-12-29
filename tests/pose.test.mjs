@@ -20,10 +20,18 @@ function body({ lean = 10, knee = 170, elbow = 165, sag = 0, seen = 0.95, x = 0 
   const world = pts.map(([px, py]) => ({ x: px, y: py, z: 0, visibility: seen }));
   return [world.map((p) => ({ ...p, x: 0.5 + x + p.x * 0.4, y: 0.5 + p.y * 0.4 })), world];
 }
+/** Fente de profil : cuisse avant levée, tibia avant et cuisse arrière verticaux. */
+function lunge({ knee, lean = 8 }) {
+  const [, world] = body({ lean }), f = rad(180 - knee);
+  const put = (i, x, y) => Object.assign(world[i], { x, y });
+  put(25, 0.4 * Math.sin(f), 0.4 * Math.cos(f)); put(27, 0.4 * Math.sin(f), 0.4 * Math.cos(f) + 0.4);
+  put(26, 0, 0.4); put(28, -0.4 * Math.sin(f), 0.4 + 0.4 * Math.cos(f));
+  return [world.map((p) => ({ ...p, x: 0.5 + p.x * 0.4, y: 0.5 + p.y * 0.4 })), world];
+}
 /** Rejoue une suite de poses à dix images par seconde et rend tous les verdicts. */
 function play(move, frames) {
   const coach = new Coach(move);
-  return frames.map((f, i) => coach.read(...(f ? body(f) : [null, null]), 2000 + i * 100, 1));
+  return frames.map((f, i) => coach.read(...(f ? (f.lunge ? lunge(f) : body(f)) : [null, null]), 2000 + i * 100, 1));
 }
 const wave = (reps, make, low, high) => Array.from({ length: reps * 20 + 5 }, (_, i) =>
   make(high - (high - low) * (1 - Math.cos(Math.min(i, reps * 20) / 20 * 2 * Math.PI)) / 2));
@@ -33,11 +41,16 @@ const end = (v) => v.at(-1);
 const hints = (v) => new Set(v.filter((x) => x.tone === "mal").map((x) => x.hint));
 
 test("les gestes reconnus", () => {
-  assert.equal(moveOf("squats", "x"), "squat");
-  assert.equal(moveOf("pompes_genoux", "x"), "pompe_genoux");
-  assert.equal(moveOf(null, " Pompes "), "pompe");
-  for (const e of ["gainage", "squats_sautes", "pompes_declinees"]) assert.equal(moveOf(e, "Squats"), null);
-  assert.equal(moveOf(null, "Courir 5 km"), null);
+  assert.equal(moveOf("squats", "x", "reps"), "squat");
+  assert.equal(moveOf("pompes_genoux", "x", "reps"), "pompe_genoux");
+  assert.equal(moveOf(null, " Pompes ", "reps"), "pompe");
+  assert.equal(moveOf("fentes", "x", "reps"), "fente");
+  assert.equal(moveOf("gainage", "x", "secondes"), "gainage");
+  for (const e of ["gainage_lateral", "squats_sautes", "pompes_declinees"]) assert.equal(moveOf(e, "Squats", "reps"), null);
+  assert.equal(moveOf(null, "Courir 5 km", "reps"), null);
+  // L'unité doit suivre : on ne compte pas des secondes de squats.
+  assert.equal(moveOf(null, "Squats", "secondes"), null);
+  assert.equal(moveOf(null, "Gainage", "reps"), null);
 });
 
 test("de bons squats sont comptés et restent verts", () => {
@@ -97,4 +110,41 @@ test("un bip par bonne répétition, un seul par faute qui dure", () => {
   assert.deepEqual(sounds(play("squat", squats(3, 80))), ["bien", "bien", "bien"]);
   assert.deepEqual(sounds(play("squat", squats(3, 121))), ["mal", "mal", "mal"]);
   assert.deepEqual(sounds(play("squat", pushes(4, 75))), ["mal"]);
+});
+
+const lunges = (n, low, lean) => wave(n, (knee) => ({ lunge: true, knee, lean }), low, 172);
+test("de bonnes fentes sont comptées", () => {
+  const v = play("fente", lunges(4, 85));
+  assert.deepEqual([end(v).reps, end(v).good, hints(v).size], [4, 4, 0]);
+});
+
+test("fentes et squats ne se confondent pas", () => {
+  assert.deepEqual([...hints(play("fente", squats(3, 80)))], ["Fais un grand pas en avant"]);
+  assert.deepEqual([...hints(play("squat", lunges(3, 85)))], ["Garde les pieds côte à côte"]);
+  assert.ok(hints(play("fente", lunges(2, 85, 52))).has("Redresse le dos"));
+});
+
+const plank = (n, more = {}) => Array(n).fill({ lean: 80, knee: 178, elbow: 90, ...more });
+test("le gainage compte les secondes tenues", () => {
+  const v = play("gainage", plank(121));
+  assert.ok(end(v).reps >= 11 && end(v).reps <= 12 && end(v).good === end(v).reps, JSON.stringify(end(v)));
+  assert.equal(hints(v).size, 0);
+  // Un bip tous les dix secondes, pas à chaque seconde.
+  assert.equal(v.filter((x, i) => beepFor(v[i - 1], x, 10)).length, 1);
+});
+
+test("un gainage mal tenu compte, mais pas comme bon", () => {
+  const v = end(play("gainage", plank(60, { sag: 40 })));
+  assert.equal(v.tone, "mal");
+  assert.ok(v.reps >= 5 && v.good <= 1);
+  assert.equal(end(play("gainage", plank(20, { knee: 100 }))).hint, "Tends les jambes");
+});
+
+test("debout, le gainage ne compte rien", () => assert.equal(end(play("gainage", Array(30).fill({ knee: 175 }))).reps, 0));
+
+test("se relever entre trois séries de gainage n'est pas une pompe", () => {
+  const rise = Array(8).fill({ lean: 78, knee: 175, elbow: 168 });
+  const v = play("gainage", [...plank(80), ...rise, ...plank(80), ...rise, ...plank(80), ...rise, ...plank(80)]);
+  assert.ok(![...hints(v)].some((h) => h.includes("pompes")));
+  assert.ok(hints(play("gainage", pushes(3, 75))).has("On dirait des pompes, pas du gainage"));
 });
