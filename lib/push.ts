@@ -1,5 +1,6 @@
 import "server-only";
 import { sendNotification, WebPushError } from "web-push";
+import { seasonName } from "@/lib/game";
 import { SITE } from "@/lib/site";
 import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 
@@ -14,6 +15,7 @@ type Claim = { message: string; player: string } & (
   | { topic: "coup"; details: { de: string[] } }
   | { topic: "quete_ami"; details: { de: string[]; nombre: number; titre: string; aujourdhui: boolean } }
   | { topic: "boss"; details: { boss: string; reste: number } }
+  | { topic: "saison"; details: { mois: string; place: number | null; joueurs: number; regulier: boolean } }
   | { topic: "flamme"; details: { jours: number; joker: boolean } }
 );
 type Device = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
@@ -70,6 +72,13 @@ function write(claim: Claim): { push: Push; ttl: number } {
     case "boss": {
       const { boss, reste } = claim.details;
       return { ttl: 12 * HOUR, push: { title: "Le boss est presque vaincu", body: `${boss} : plus que ${reste} % de ses forces. Une quête peut l'achever.`, url: "/arene", tag: "boss" } };
+    }
+    case "saison": {
+      const { mois, place, joueurs, regulier } = claim.details;
+      const rank = place && `Tu finis ${place === 1 ? "1er" : `${place}e`} sur ${joueurs}`;
+      return { ttl: 24 * HOUR, push: { title: `Saison ${seasonName(mois)} terminée`,
+        body: `${rank ? `${rank}${regulier ? ", avec le badge de régularité" : ""}.` : "Tu gagnes le badge de régularité."} Une nouvelle saison commence.`,
+        url: "/", tag: "saison" } };
     }
     case "flamme": {
       const { jours, joker } = claim.details;

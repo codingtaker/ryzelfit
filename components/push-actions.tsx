@@ -183,7 +183,7 @@ const TOPICS: [keyof NotificationSettings, string, string][] = [
   ["quests", "Tes quêtes", "Celles du jour le matin, et la quête surprise de la semaine"],
   ["proofs", "Preuves à valider", "Quand un allié attend ton verdict"],
   ["flame", "Flamme en danger", "Dès 19 h, si tu n'as rien fait"],
-  ["versus", "Alliés et raids", "Une quête reçue, un défi, un boss presque vaincu, une demande d'ami"],
+  ["versus", "Alliés et raids", "Une quête reçue, un défi, un boss presque vaincu, une demande d'ami, la fin d'une saison"],
   ["nudges", "Coups de coude", "Quand un allié te relance"],
 ];
 const hours = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);

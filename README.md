@@ -104,6 +104,7 @@ Un classement par mois entre alliés, remis à zéro le 1er. Première saison : 
 - Le mois se compte en UTC pour tous. L'XP compte le jour où la preuve est validée.
 - À la fin du mois, le résultat est figé dans `season_results`, à la première visite ou par la tâche de nuit : podium, et badge de régularité à partir de 12 jours actifs.
 - L'XP totale et le rang ne bougent pas.
+- Une notification annonce la place ou le badge dans les trois jours, si le joueur ne les a pas encore vus.
 
 ## Coach visuel (essai)
 
