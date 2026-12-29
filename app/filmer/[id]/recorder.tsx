@@ -274,7 +274,7 @@ export function Recorder(props: Props) {
           <p>Deux minutes au maximum. Mets en pause entre tes séries : le repos n'est pas filmé.</p>
           {props.move && <div>
             <button className="lien" aria-pressed={coach} onClick={switchCoach}>{coach ? "Couper le coach visuel" : "Essayer le coach visuel"}</button>
-            <p className="text-cendre">{coach ? "Pose ton téléphone à deux ou trois mètres, de profil." : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
+            <p className="text-cendre">{coach ? "Pose ton téléphone à deux ou trois mètres, de profil. Bip clair : bien. Bip grave : corrige." : "Il suit tes gestes en vert ou en rouge. 10 Mo à télécharger une fois ; ton image reste sur ton téléphone."}</p>
           </div>}
           <div className="grid grid-cols-[1fr_auto] gap-3">
             <button className="btn btn-braise" disabled={!ready} onClick={countdown}>Filmer dans {COUNTDOWN} secondes</button>

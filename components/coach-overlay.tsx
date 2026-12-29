@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { Coach, type Move, type Point, type Verdict } from "@/lib/pose";
+import { beepFor, Coach, type Move, type Point, type Verdict } from "@/lib/pose";
 
 export type Count = { reps: number; good: number };
 const PREFERENCE = "ryzelfit:coach-visuel";
@@ -13,6 +13,20 @@ const COLORS = { attente: "#dcb562", bien: "#4ade80", mal: "#ff3b45" };
 const WIDTH = 320;
 // Au-delà, le retour arrive trop tard pour servir et le téléphone chauffe.
 const TOO_SLOW = 350;
+
+/** Clair et court : bien. Grave et long : à corriger. Le film est muet, les bips ne s'y entendent pas. */
+function beep(audio: AudioContext, kind: "bien" | "mal") {
+  if (audio.state !== "running") return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime, length = kind === "bien" ? 0.12 : 0.4;
+  o.type = kind === "bien" ? "sine" : "square";
+  o.frequency.value = kind === "bien" ? 1046 : 233;
+  // Montée et descente douces, sinon le haut-parleur claque.
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(kind === "bien" ? 0.5 : 0.25, t + 0.01);
+  g.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(g).connect(audio.destination);
+  o.start(t); o.stop(t + length);
+}
 
 type Reply = { ready?: true; error?: string; time: number; took: number; points: Point[] | null; world: Point[] | null };
 
@@ -31,6 +45,10 @@ export function CoachOverlay({ video, move, mirrored, counting, onCount }: {
     // Avant le film, le coach aide à se placer sans rien compter ; un nouveau départ remet les compteurs à zéro.
     let coach = new Coach(move), started = false, shown = "", last: Verdict | undefined;
     const times: number[] = [];
+    let audio: AudioContext | undefined;
+    // Le navigateur ne libère le son qu'après un appui, et le coupe pendant un appel.
+    const unmute = () => { try { audio ??= new AudioContext(); void audio.resume().catch(() => {}); } catch { /* pas de son */ } };
+    window.addEventListener("click", unmute, true);
     const stop = (why: "lent" | "panne") => { if (over) return; over = true; clearTimeout(timer); clearTimeout(watch); worker?.terminate(); clear(); setState(why); };
     const clear = () => { const c = canvas.current; c?.getContext("2d")?.clearRect(0, 0, c.width, c.height); };
 
@@ -79,11 +97,13 @@ export function CoachOverlay({ video, move, mirrored, counting, onCount }: {
         // Les premières images servent de mise en route.
         if (times.length === 20 && times.slice(5).sort((a, b) => a - b)[7] > TOO_SLOW) return stop("lent");
         const now = live.current, v = video.current;
-        if (now.counting && !started) { coach = new Coach(move); started = true; now.onCount({ reps: 0, good: 0 }); }
+        if (now.counting && !started) { coach = new Coach(move); started = true; last = undefined; now.onCount({ reps: 0, good: 0 }); }
         // Pendant la pause, les gestes ne comptent pas.
         const resting = started && !now.counting;
         const next: Verdict = resting ? { reps: 0, good: 0, ...last, tone: "attente", hint: "Repos" }
           : coach.read(data.points, data.world, data.time, v?.videoWidth ? v.videoWidth / v.videoHeight : 1);
+        const sound = started && !resting ? beepFor(last, next) : null;
+        if (sound && audio) beep(audio, sound);
         last = next;
         draw(data.points, next.tone);
         const key = next.tone + next.hint + next.reps + next.good;
@@ -93,7 +113,7 @@ export function CoachOverlay({ video, move, mirrored, counting, onCount }: {
       };
       worker.postMessage({});
     } catch { stop("panne"); }
-    return () => { over = true; clearTimeout(timer); clearTimeout(watch); worker?.terminate(); };
+    return () => { window.removeEventListener("click", unmute, true); void audio?.close().catch(() => {}); over = true; clearTimeout(timer); clearTimeout(watch); worker?.terminate(); };
   }, [move, video]);
 
   const color = verdict ? COLORS[verdict.tone] : COLORS.attente;

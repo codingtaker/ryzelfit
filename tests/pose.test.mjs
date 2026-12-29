@@ -1,7 +1,7 @@
 // Règles du coach visuel, sur des silhouettes construites à partir d'angles connus.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Coach, moveOf } from "../lib/pose.ts";
+import { beepFor, Coach, moveOf } from "../lib/pose.ts";
 
 const rad = (d) => d * Math.PI / 180;
 /** Silhouette vue de profil. `lean` : inclinaison du buste depuis la verticale ; `sag` : bassin sous (+) ou sur (-) la ligne. */
@@ -90,4 +90,11 @@ test("un corps coupé, absent ou mal vu n'est pas jugé", () => {
 test("un tremblement ou une perte de vue n'ajoute pas de répétition", () => {
   assert.equal(end(play("squat", [{ knee: 170 }, { knee: 170 }, { knee: 90 }, { knee: 170 }, { knee: 170 }, { knee: 170 }])).reps, 0);
   assert.equal(end(play("squat", [{ knee: 170 }, { knee: 80 }, { knee: 80 }, ...Array(20).fill(null), { knee: 170 }, { knee: 170 }])).reps, 0);
+});
+
+test("un bip par bonne répétition, un seul par faute qui dure", () => {
+  const sounds = (v) => v.map((x, i) => beepFor(v[i - 1], x)).filter(Boolean);
+  assert.deepEqual(sounds(play("squat", squats(3, 80))), ["bien", "bien", "bien"]);
+  assert.deepEqual(sounds(play("squat", squats(3, 121))), ["mal", "mal", "mal"]);
+  assert.deepEqual(sounds(play("squat", pushes(4, 75))), ["mal"]);
 });

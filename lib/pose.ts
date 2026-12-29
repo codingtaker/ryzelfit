@@ -5,6 +5,13 @@ export type Move = "squat" | "pompe" | "pompe_genoux";
 /** `attente` : rien à juger encore. */
 export type Verdict = { tone: "attente" | "bien" | "mal"; hint: string; reps: number; good: number };
 
+/** Bip à jouer entre deux verdicts : une faute ne sonne qu'une fois, puis à chaque répétition manquée. */
+export function beepFor(before: Verdict | undefined, after: Verdict): "bien" | "mal" | null {
+  const reps = after.reps > (before?.reps ?? 0), good = after.good > (before?.good ?? 0);
+  if (after.tone === "mal" && (before?.tone !== "mal" || (reps && !good))) return "mal";
+  return good ? "bien" : null;
+}
+
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 /** Seulement les gestes que le coach sait lire. Une quête inventée compte si son nom est sans ambiguïté. */
 export function moveOf(exercise: string | null, title: string): Move | null {
