@@ -4,9 +4,10 @@ import { FriendRequests } from "@/components/friend-requests";
 import { InviteBox } from "@/components/invite";
 import { FriendMenu } from "@/components/privacy-actions";
 import { NudgeButton } from "@/components/motivation";
+import { regularity } from "@/components/seasons";
 import { ProofReview } from "@/components/proof-review";
 import { Flame } from "@/components/logo";
-import { days, goal, levelName, nf, rankOf, type Quest, type Reward } from "@/lib/game";
+import { days, goal, levelName, nf, rankOf, seasonEnd, seasonName, type Quest, type Reward } from "@/lib/game";
 import { publicOrigin } from "@/lib/site";
 import { getFlames, getFriends, getRequests, openDay, requirePlayer } from "@/lib/player";
 
@@ -15,7 +16,7 @@ type Row = { id: string; path: string; reported: number; gesture: string; user_i
 export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const { today } = await openDay();
-  const [friends, { data: invite }, { data: proofs, error }, flames, { data: ranking }, { data: nudges }, { data: rewards }, requests] = await Promise.all([
+  const [friends, { data: invite }, { data: proofs, error }, flames, { data: ranking }, { data: nudges }, { data: rewards }, requests, { data: seasonRows }] = await Promise.all([
     getFriends(),
     supabase.from("invites").select("code").eq("user_id", me.id).single(),
     supabase.from("proofs").select("id, path, reported, gesture, user_id, quests(*)")
@@ -25,6 +26,7 @@ export default async function Page() {
     supabase.rpc("nudge_status"),
     supabase.from("rewards").select("id, kind, name").returns<Reward[]>(),
     getRequests(),
+    supabase.rpc("season_ranking"),
   ]);
   if (error) throw new Error(error.message);
 
@@ -34,6 +36,9 @@ export default async function Page() {
     .in("user_id", friends.map((f) => f.id)).eq("quest_date", today);
 
   const waiting = new Map((nudges as { user_id: string; sent: boolean }[] | null)?.map((n) => [n.user_id, n.sent]));
+  // Vide avant la première saison.
+  const season = seasonRows as (Rank & { active_days: number })[] | null;
+  const mine = season?.find((s) => s.user_id === me.id);
   const h = await headers();
   const origin = publicOrigin(h.get("host"), h.get("x-forwarded-proto"));
   const progress = (id: string) => {
@@ -77,22 +82,43 @@ export default async function Page() {
         </ul>
       </section>
       {friends.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-2xl">Classement de la semaine</h2>
-          <ol className="mt-2 divide-y divide-joint">
-            {(ranking as { user_id: string; xp: number }[] ?? []).map((r, i) => (
-              <li key={r.user_id} className="flex items-baseline gap-4 py-2 text-xl">
-                <span className="font-titre w-6 text-laiton">{i + 1}</span>
-                <span className="self-center"><Avatar value={(r.user_id === me.id ? me : friends.find((f) => f.id === r.user_id))?.avatar ?? "flamme-braise"} size={32} /></span>
-                <span className="min-w-0 grow truncate">{r.user_id === me.id ? <b>Toi</b> : friends.find((f) => f.id === r.user_id)?.username}</span>
-                <span>{nf.format(r.xp)} XP</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-1 text-cendre">Remis à zéro chaque lundi.</p>
-        </section>
+        <>
+          {mine && (
+            <section className="mt-8">
+              <h2 className="text-2xl">Saison {seasonName(new Date().toISOString())}</h2>
+              <Ranking rows={season!} me={me} friends={friends} />
+              <p className="mt-1 text-cendre">{seasonEnd()} {regularity(mine.active_days)}</p>
+            </section>
+          )}
+          <section className="mt-8">
+            <h2 className="text-2xl">Classement de la semaine</h2>
+            <Ranking rows={(ranking as Rank[] | null) ?? []} me={me} friends={friends} />
+            <p className="mt-1 text-cendre">Remis à zéro chaque lundi.</p>
+          </section>
+        </>
       )}
       <InviteBox url={`${origin}/rejoindre/${invite?.code}`} />
     </>
+  );
+}
+
+type Rank = { user_id: string; xp: number; place?: number };
+type Face = { id: string; username: string | null; avatar: string };
+
+function Ranking({ rows, me, friends }: { rows: Rank[]; me: Face; friends: Face[] }) {
+  return (
+    <ol className="mt-2 divide-y divide-joint">
+      {rows.map((r, i) => {
+        const who = r.user_id === me.id ? me : friends.find((f) => f.id === r.user_id);
+        return (
+          <li key={r.user_id} className="flex items-baseline gap-4 py-2 text-xl">
+            <span className="font-titre w-6 text-laiton">{r.place ?? i + 1}</span>
+            <span className="self-center"><Avatar value={who?.avatar ?? "flamme-braise"} size={32} /></span>
+            <span className="min-w-0 grow truncate">{r.user_id === me.id ? <b>Toi</b> : who?.username}</span>
+            <span>{nf.format(r.xp)} XP</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

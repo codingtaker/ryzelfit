@@ -5,9 +5,10 @@ import { InstallCard } from "@/components/install";
 import { SaveDay } from "@/components/outbox";
 import { FlameStatus } from "@/components/flame-status";
 import { NewBadges } from "@/components/badges";
+import { NewSeason } from "@/components/seasons";
 import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RankSigil, XpWick } from "@/components/sigils";
-import { goal, longDate, RAID_FIELDS, type Quest, type Raid } from "@/lib/game";
+import { goal, longDate, RAID_FIELDS, type Quest, type Raid, type SeasonResult } from "@/lib/game";
 import { getFlames, getFriends, getRequests, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 import { pushConfigured } from "@/lib/push";
 
@@ -15,9 +16,9 @@ export default async function Page() {
   const { supabase, me } = await requirePlayer();
   const [day] = await Promise.all([openDay(), refreshVersus()]);
   await refreshRaids();
-  await supabase.rpc("claim_badges");
+  await Promise.all([supabase.rpc("claim_badges"), supabase.rpc("claim_seasons")]);
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
-  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }] = await Promise.all([
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }, { data: seasons }] = await Promise.all([
     getFriends(),
     supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
       .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
@@ -29,6 +30,8 @@ export default async function Page() {
     supabase.from("raids").select(RAID_FIELDS).eq("status", "en_cours").returns<Raid[]>(),
     supabase.rpc("my_nudges").returns<string[]>(),
     supabase.rpc("chest_status").single<{ days: number; ready: boolean; opened: boolean }>(),
+    supabase.from("season_results").select("month, xp, active_days, place, players, regular").eq("user_id", me.id)
+      .is("seen_at", null).order("month", { ascending: false }).returns<SeasonResult[]>(),
   ]);
   if (error) throw new Error(error.message);
 
@@ -75,6 +78,7 @@ export default async function Page() {
       </header>
       <div className="mt-5"><XpWick xp={xp} /></div>
       <FlameStatus flame={flames.get(me.id)!} rest={!programme.length} />
+      {!!seasons?.length && <NewSeason results={seasons} />}
       {!!badges?.length && <NewBadges ids={badges.map((b) => b.badge)} />}
 
       <SaveDay day={{

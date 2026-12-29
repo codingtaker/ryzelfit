@@ -125,6 +125,31 @@ assert.ok(!(await claim([C])).some((x) => x.topic === "boss"));
 ok("boss presque vaincu, une fois, pour l'équipe seulement");
 await q("delete from raids"); await q("delete from push_subscriptions where endpoint like '%telC'");
 
+// Fin de saison
+await reset();
+const season = (u, place, regular, back = 1) => q(`insert into season_results(user_id,month,xp,active_days,place,players,regular)
+  values($1,(private.this_month()-make_interval(months=>$4))::date,100,12,$2,3,$3)`, [u, place, regular, back]);
+await season(A, 1, true, 2);
+assert.equal((await claim([A])).length, 0);
+await season(A, null, false);
+assert.equal((await claim([A])).length, 0);
+await q("delete from season_results"); await season(A, 2, true);
+await as(A, "select save_notification_settings(true,true,true,false,22::smallint,7::smallint)");
+assert.equal((await claim([A])).length, 0);
+await as(A, "select save_notification_settings(true,true,true,true,22::smallint,7::smallint)");
+await q("update season_results set seen_at=now()");
+assert.equal((await claim([A])).length, 0);
+await q("update season_results set seen_at=null, created_at=now()-interval '4 days'");
+assert.equal((await claim([A])).length, 0);
+await q("update season_results set created_at=now()");
+m = await claim([A]);
+assert.equal(m[0].topic, "saison");
+assert.deepEqual({ ...m[0].details, mois: 0 }, { mois: 0, place: 2, joueurs: 3, regulier: true });
+assert.match(m[0].details.mois, /^\d{4}-\d\d-01$/);
+assert.equal((await claim([A])).length, 0);
+ok("fin de saison : une fois, si utile, récente et pas encore vue");
+await q("delete from season_results");
+
 // Heures calmes : le message attend, il n'est pas perdu
 await reset();
 const waiting = await proof(B, A);
