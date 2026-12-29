@@ -9,9 +9,9 @@ import { Seal } from "./sigils";
 import { Message } from "./ui";
 
 const REACTIONS = ["🔥", "💪", "👏", "😂"];
-type Props = { id: string; url: string | null; name: string; title: string; goal?: string; versus?: boolean; unit: Unit; reported: number; gesture: string };
+type Props = { id: string; url: string | null; name: string; title: string; goal?: string; versus?: boolean; unit: Unit; reported: number; gesture: string; judges?: number; yes?: number };
 
-export function ProofReview({ id, url, name, title, goal, versus, unit, reported, gesture }: Props) {
+export function ProofReview({ id, url, name, title, goal, versus, unit, reported, gesture, judges = 1, yes = 0 }: Props) {
   const router = useRouter();
   const [reaction, setReaction] = useState<string | null>(null);
   const [verdict, setVerdict] = useState<"validee" | "refusee">();
@@ -36,6 +36,7 @@ export function ProofReview({ id, url, name, title, goal, versus, unit, reported
         <div>
           <h3 className="text-2xl">{name} : {title}</h3>
           <p>{goal && `Objectif : ${goal}. `}Total annoncé : <b>{reported} {UNITS[unit]}</b>.</p>
+          {judges > 1 && <p>Envoyée à {judges} alliés{yes > 0 && <>, <b>{yes}</b> {yes > 1 ? "ont" : "a"} déjà validé</>}. Un seul refus suffit à la refuser.</p>}
           <p className="text-cendre">Geste à voir au début : {gesture.toLowerCase()}.</p>
         </div>
         <div className="flex gap-2" role="group" aria-label="Ajouter une réaction">

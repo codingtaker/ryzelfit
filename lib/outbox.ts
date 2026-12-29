@@ -4,9 +4,11 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type Parcel = {
   id: string; userId: string; kind: "quete" | "versus"; targetId: string; title: string;
-  reported: number; reviewer: string; path: string; type: string;
+  reported: number; reviewers?: string[]; challenge?: boolean; path: string; type: string;
   // Octets bruts : certains Safari perdent les Blob rangés dans IndexedDB.
   data: ArrayBuffer; uploaded: boolean; createdAt: number;
+  /** Ancien format, avant l'envoi à plusieurs : une vidéo peut encore attendre sur un téléphone. */
+  reviewer?: string;
   /** Refus définitif du serveur : à montrer au joueur, plus rien à renvoyer. */
   error?: string;
 };
@@ -67,7 +69,7 @@ export async function deliver(p: Parcel, onUploaded?: () => Promise<void>): Prom
       await onUploaded?.();
     }
     return p.kind === "quete"
-      ? await submitProof({ quest: p.targetId, path: p.path, reported: p.reported, reviewer: p.reviewer })
+      ? await submitProof({ quest: p.targetId, path: p.path, reported: p.reported, reviewers: p.reviewers ?? (p.reviewer ? [p.reviewer] : []), challenge: !!p.challenge })
       : await submitVersusProof({ versus: p.targetId, path: p.path, reported: p.reported });
   } catch {
     return cut;

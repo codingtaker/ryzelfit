@@ -125,13 +125,13 @@ export async function deleteQuest(id: string): Promise<Result> {
   return {};
 }
 
-export async function submitProof(input: { quest: string; path: string; reported: number; reviewer: string }): Promise<Result> {
+export async function submitProof(input: { quest: string; path: string; reported: number; reviewers: string[]; challenge: boolean }): Promise<Result> {
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc("submit_proof", {
-    p_quest: input.quest, p_path: input.path, p_reported: input.reported, p_reviewer: input.reviewer,
+  const { error } = await supabase.rpc("submit_group_proof", {
+    p_quest: input.quest, p_path: input.path, p_reported: input.reported, p_reviewers: input.reviewers, p_challenge: input.challenge,
   });
   if (error) return explain(error);
-  after(() => sendNotifications([input.reviewer]));
+  after(() => sendNotifications(input.reviewers));
   revalidatePath("/", "layout");
   return {};
 }

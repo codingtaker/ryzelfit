@@ -37,6 +37,8 @@ export function QuestForm({ today, level, players }: { today: string; level: Lev
             <label key={p.id} className="choix"><input type="checkbox" name="for" value={p.id} checked={who.includes(p.id)} onChange={() => setWho(toggle(who, p.id))} /><span className="truncate">{p.name}</span></label>
           ))}
         </div>
+        {players.length > 2 && <button type="button" className="btn btn-pierre mt-2 w-full" onClick={() => setWho(who.length === players.length ? [players[0].id] : players.map((p) => p.id))}>
+          {who.length === players.length ? "Moi seulement" : "Moi et tous mes alliés"}</button>}
       </fieldset>
       <fieldset><legend className="mb-2 font-bold">Difficulté</legend>
         <div className="grid grid-cols-3 gap-2">

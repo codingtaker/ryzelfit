@@ -97,6 +97,13 @@ Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves 
 - La règle du jour ne change pas : une vidéo envoyée après minuit est refusée, sauf second essai.
 - La déconnexion efface tout cela du téléphone, après un avertissement s'il reste une vidéo.
 
+## Preuve envoyée à plusieurs
+
+Le joueur choisit un ou plusieurs alliés, ou tous d'un coup. Les juges et leurs réponses sont dans `proof_judges`.
+
+- Tous doivent valider ; un seul refus refuse la preuve. Sans réponse sous 24 heures, elle est acceptée.
+- « Les défier » envoie aussi la même quête aux juges, pour le jour même (cinq quêtes ajoutées au maximum par joueur).
+
 ## Saisons
 
 Un classement par mois entre alliés, remis à zéro le 1er. Première saison : janvier 2027 (`private.first_season()`).
@@ -108,13 +115,13 @@ Un classement par mois entre alliés, remis à zéro le 1er. Première saison : 
 
 ## Coach visuel (essai)
 
-Pendant le film, un squelette vert ou rouge juge les squats, les fentes, les pompes et le gainage. Le joueur l'active lui-même. Il conseille ; l'allié garde le dernier mot.
+Pendant le film, un squelette vert ou rouge juge les squats, les fentes, les pompes et le gainage. Il est actif par défaut, sauf refus du joueur ou économiseur de données. Il conseille ; l'allié garde le dernier mot.
 
 - L'analyse se fait sur le téléphone avec MediaPipe : aucune image ne part ailleurs, et rien n'est gravé dans la vidéo.
 - Règles et seuils : `lib/pose.ts`. Affichage : `components/coach-overlay.tsx`.
 - Moteur : `public/pose/v1`, gardé un an par le téléphone. Pour le changer ou mettre MediaPipe à jour, crée un dossier `v2` et remplace `v1` dans le code. `scripts/pose.mjs` y copie la bibliothèque avant chaque build.
 - Un bip clair salue une bonne répétition, un bip grave signale une faute. Le film est muet : ils ne s'y entendent pas.
-- Téléphone trop lent ou moteur absent : le coach se coupe, la vidéo continue.
+- Téléphone lent : le coach prévient et continue. Trop lent, moteur absent ou caméra illisible : il le dit et se coupe, la vidéo continue.
 
 ## Coach IA
 

@@ -8,7 +8,7 @@ import { pushConfigured, pushKey } from "@/lib/push";
 export default async function Layout({ children }: { children: React.ReactNode }) {
   const { supabase, me } = await requirePlayer();
   const [proofs, versusProofs, invitations, calls, requests, devices] = await Promise.all([
-    supabase.from("proofs").select("id", { count: "exact", head: true }).eq("reviewer_id", me.id).eq("status", "en_attente"),
+    supabase.rpc("review_count"),
     supabase.from("challenge_proofs").select("id", { count: "exact", head: true }).eq("reviewer_id", me.id).eq("status", "en_attente"),
     supabase.from("challenges").select("id", { count: "exact", head: true }).neq("created_by", me.id).eq("status", "propose")
       .gt("created_at", new Date(Date.now() - 48 * 36e5).toISOString()),
@@ -20,7 +20,7 @@ export default async function Layout({ children }: { children: React.ReactNode }
   return (
     <>
       <main className="mx-auto max-w-lg px-5 pb-28 pt-6"><Outbox userId={me.id} />{children}</main>
-      <Nav allies={(proofs.count ?? 0) + requests.filter((r) => !r.sent).length} arena={(versusProofs.count ?? 0) + (invitations.count ?? 0) + (calls.count ?? 0)} />
+      <Nav allies={((proofs.data as number | null) ?? 0) + requests.filter((r) => !r.sent).length} arena={(versusProofs.count ?? 0) + (invitations.count ?? 0) + (calls.count ?? 0)} />
       {pushConfigured() && devices.data && <PushInvite userId={me.id} publicKey={pushKey()!} endpoints={devices.data.map((d) => d.endpoint)} />}
       <RefreshOnFocus />
     </>
