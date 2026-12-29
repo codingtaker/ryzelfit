@@ -8,7 +8,10 @@ import { Message } from "@/components/ui";
 import { UNITS, type Unit } from "@/lib/game";
 import { deliver, dropParcel, flushParcels, getParcel, keepParcel, type Parcel } from "@/lib/outbox";
 
-const MAX_SECONDS = 30;
+// Temps filmé : les pauses entre les séries ne comptent pas.
+const MAX_SECONDS = 120;
+// Certains téléphones ignorent le débit demandé : on s'arrête avant la limite du serveur (15 Mo).
+const MAX_BYTES = 13 * 1024 * 1024;
 const COUNTDOWN = 5;
 const FORMATS = ["video/mp4;codecs=avc1.42E01E", "video/mp4", "video/webm;codecs=vp8", "video/webm"];
 
@@ -21,7 +24,8 @@ type Props = {
   // En versus, l'adversaire juge et le total n'est pas prérempli : chacun annonce ce qu'il a fait.
   | { kind: "versus" }
 );
-type Phase = "camera" | "decompte" | "film" | "relecture" | "gardee";
+type Phase = "camera" | "decompte" | "film" | "pause" | "relecture" | "gardee";
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 export function Recorder(props: Props) {
   const { userId, targetId, title, goal, unit, gesture } = props;
@@ -36,7 +40,11 @@ export function Recorder(props: Props) {
   const [phase, setPhase] = useState<Phase>("camera");
   const [facing, setFacing] = useState<"user" | "environment">("user");
   const [ready, setReady] = useState(false);
+  const [opening, setOpening] = useState(0);
   const [left, setLeft] = useState(0);
+  const [filmed, setFilmed] = useState(0);
+  const [rest, setRest] = useState(0);
+  const [series, setSeries] = useState(1);
   const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null);
   const [reported, setReported] = useState(props.kind === "quete" ? String(props.total) : "");
   const [reviewer, setReviewer] = useState(friends[0]?.id ?? "");
@@ -59,6 +67,12 @@ export function Recorder(props: Props) {
         });
         if (cancelled) return s.getTracks().forEach((t) => t.stop());
         stream.current = s;
+        // Un appel ou une autre application a pris la caméra : on la rouvre. Pendant un film, l'enregistreur s'arrête seul et garde ce qui est filmé.
+        s.getVideoTracks()[0].onended = () => {
+          if (cancelled || (recorder.current && recorder.current.state !== "inactive")) return;
+          setPhase((p) => p === "decompte" ? "camera" : p);
+          setOpening((n) => n + 1);
+        };
         if (live.current) live.current.srcObject = s;
         setError(undefined);
         setReady(true);
@@ -69,40 +83,81 @@ export function Recorder(props: Props) {
       }
     })();
     return () => { cancelled = true; stream.current?.getTracks().forEach((t) => t.stop()); };
-  }, [facing, clip]);
+  }, [facing, clip, opening]);
+
+  // De retour dans l'application après un appel : la caméra a pu être libérée entre-temps.
+  useEffect(() => {
+    if (phase !== "camera") return;
+    const back = () => { if (!document.hidden && !stream.current?.active) setOpening((n) => n + 1); };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [phase]);
 
   useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url); }, [clip]);
 
   const film = useCallback(() => {
-    if (!stream.current?.active) { setPhase("camera"); return; }
+    if (recorder.current?.state === "paused") {
+      recorder.current.resume();
+      setSeries((n) => n + 1);
+      setPhase("film");
+      return;
+    }
+    if (!stream.current?.active) { setPhase("camera"); setOpening((n) => n + 1); return; }
     const mimeType = FORMATS.find((f) => MediaRecorder.isTypeSupported(f));
     const chunks: Blob[] = [];
-    const r = new MediaRecorder(stream.current, { mimeType, videoBitsPerSecond: 600_000 });
-    r.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    let size = 0;
+    const r = new MediaRecorder(stream.current, { mimeType, videoBitsPerSecond: 400_000 });
+    r.ondataavailable = (e) => {
+      if (e.data.size) chunks.push(e.data);
+      size += e.data.size;
+      if (size > MAX_BYTES && r.state !== "inactive") r.stop();
+    };
     r.onstop = () => {
       const blob = new Blob(chunks, { type: (r.mimeType || mimeType || "video/webm").split(";")[0] });
-      if (!blob.size) { setError("La vidéo est vide. Recommence."); setPhase("camera"); return; }
+      if (!blob.size) { setOpening((n) => n + 1); setError("La vidéo est vide. Recommence."); setPhase("camera"); return; }
       parcel.current = null;
       setClip({ blob, url: URL.createObjectURL(blob) });
       setPhase("relecture");
     };
     recorder.current = r;
     r.start(1000);
-    setLeft(MAX_SECONDS);
+    setFilmed(0);
+    setSeries(1);
     setPhase("film");
   }, []);
-  const stop = useCallback(() => { if (recorder.current?.state === "recording") recorder.current.stop(); }, []);
+  const stop = useCallback(() => { if (recorder.current && recorder.current.state !== "inactive") recorder.current.stop(); }, []);
+  const pause = useCallback(() => {
+    if (recorder.current?.state !== "recording") return;
+    recorder.current.pause();
+    setRest(0);
+    setPhase("pause");
+  }, []);
+  const countdown = () => { setLeft(COUNTDOWN); setPhase("decompte"); };
 
-  // Un seul minuteur pour le décompte et l'enregistrement.
+  // Un seul minuteur pour le décompte, l'enregistrement et le repos.
   useEffect(() => {
-    if (phase !== "decompte" && phase !== "film") return;
+    if (phase !== "decompte" && phase !== "film" && phase !== "pause") return;
     const t = setTimeout(() => {
-      if (left > 1) setLeft(left - 1);
-      else if (phase === "decompte") film();
-      else stop();
+      if (phase === "pause") setRest(rest + 1);
+      else if (phase === "film") { if (filmed + 1 < MAX_SECONDS) setFilmed(filmed + 1); else stop(); }
+      else if (left > 1) setLeft(left - 1);
+      else film();
     }, 1000);
     return () => clearTimeout(t);
-  }, [phase, left, film, stop]);
+  }, [phase, left, filmed, rest, film, stop]);
+
+  // L'écran reste allumé, même pendant le repos : un téléphone verrouillé couperait la caméra.
+  const active = phase === "decompte" || phase === "film" || phase === "pause";
+  useEffect(() => {
+    if (!active) return;
+    let lock: WakeLockSentinel | undefined, over = false;
+    const hold = () => navigator.wakeLock?.request("screen").then((l) => { if (over) void l.release(); else lock = l; }).catch(() => {});
+    // Un appel ou une autre application : la vidéo se met en pause, rien n'est perdu.
+    const change = () => { if (document.hidden) pause(); else hold(); };
+    hold();
+    document.addEventListener("visibilitychange", change);
+    return () => { over = true; document.removeEventListener("visibilitychange", change); void lock?.release().catch(() => {}); };
+  }, [active, pause]);
 
   async function send() {
     if (!clip) return;
@@ -188,17 +243,29 @@ export function Recorder(props: Props) {
         {error && <div className="bg-nuit p-4 text-left"><Message result={{ error }} /></div>}
       </div>
       <footer className="relative grid gap-3 bg-nuit/85 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        {phase === "film"
-          ? <p className="text-xl"><span className="mr-2 inline-block h-3 w-3 rounded-full bg-sang" />Il reste {left} secondes</p>
-          : <p className="text-xl">Commence par ce geste : <b className="text-laiton">{gesture.toLowerCase()}</b></p>}
-        {phase === "film"
-          ? <button className="btn btn-pierre" onClick={stop}>Arrêter la vidéo</button>
-          : phase === "decompte"
-          ? <button className="btn btn-pierre" onClick={() => setPhase("camera")}>Annuler</button>
-          : <div className="grid grid-cols-[1fr_auto] gap-3">
-              <button className="btn btn-braise" disabled={!ready} onClick={() => { setLeft(COUNTDOWN); setPhase("decompte"); }}>Filmer dans {COUNTDOWN} secondes</button>
-              <button className="btn btn-pierre" onClick={() => setFacing(facing === "user" ? "environment" : "user")}>Retourner</button>
-            </div>}
+        {phase === "film" ? <>
+          <p className="text-xl"><span className="mr-2 inline-block h-3 w-3 rounded-full bg-sang" />Série {series}, encore {clock(MAX_SECONDS - filmed)}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <button className="btn btn-braise" onClick={pause}>Pause</button>
+            <button className="btn btn-pierre" onClick={stop}>Terminer</button>
+          </div>
+        </> : phase === "pause" ? <>
+          <p className="text-xl"><b className="text-laiton">Repos {clock(rest)}</b>, encore {clock(MAX_SECONDS - filmed)} à filmer</p>
+          <div className="grid grid-cols-2 gap-3">
+            <button className="btn btn-braise" onClick={countdown}>Série suivante</button>
+            <button className="btn btn-pierre" onClick={stop}>Terminer</button>
+          </div>
+        </> : phase === "decompte" ? <>
+          <p className="text-xl">{recorder.current?.state === "paused" ? `Série ${series + 1}, en place` : <>Commence par ce geste : <b className="text-laiton">{gesture.toLowerCase()}</b></>}</p>
+          <button className="btn btn-pierre" onClick={() => setPhase(recorder.current?.state === "paused" ? "pause" : "camera")}>Annuler</button>
+        </> : <>
+          <p className="text-xl">Commence par ce geste : <b className="text-laiton">{gesture.toLowerCase()}</b></p>
+          <p>Deux minutes au maximum. Mets en pause entre tes séries : le repos n'est pas filmé.</p>
+          <div className="grid grid-cols-[1fr_auto] gap-3">
+            <button className="btn btn-braise" disabled={!ready} onClick={countdown}>Filmer dans {COUNTDOWN} secondes</button>
+            <button className="btn btn-pierre" onClick={() => setFacing(facing === "user" ? "environment" : "user")}>Retourner</button>
+          </div>
+        </>}
       </footer>
     </main>
   );
