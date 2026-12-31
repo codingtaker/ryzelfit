@@ -26,7 +26,8 @@ const judge = (u, p, a = true) => as(u, "select review_versus_proof($1,$2,null)"
 const ans = (u, c, a) => as(u, "select answer_versus($1,$2)", [c, a]);
 const end = (c) => db.query(`update challenges set ends_at=now()-interval '1 minute' where id=$1`, [c]);
 const ch = async (c) => (await db.query("select * from challenges where id=$1", [c])).rows[0];
-const xp = async (u) => (await db.query("select xp from profiles where id=$1", [u])).rows[0].xp;
+// Hors bonus du premier allié, vérifié dans solo.test.mjs.
+const xp = async (u) => (await db.query("select xp - (select coalesce(sum(amount), 0)::int from xp_events where user_id = $1 and reason = 'allie') as xp from profiles where id=$1", [u])).rows[0].xp;
 const total = async (c, u) =>
   (await db.query("select total,percent::float percent,goal from challenge_members where challenge_id=$1 and user_id=$2", [c, u])).rows[0];
 await no(/défier qu'un allié/, A, "select propose_versus($1,$2,$3,1::smallint,$4)", [C, "pompes", "brut", ""]);

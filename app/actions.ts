@@ -126,6 +126,14 @@ export async function deleteQuest(id: string): Promise<Result> {
   return {};
 }
 
+export async function completeSolo(id: string): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc("complete_solo", { p_quest: id });
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+
 export async function submitProof(input: { quest: string; path: string; reported: number; reviewers: string[]; challenge: boolean }): Promise<Result> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("submit_group_proof", {

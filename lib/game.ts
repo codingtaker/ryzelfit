@@ -5,7 +5,7 @@ export type QuestStatus = "a_faire" | "en_attente" | "validee" | "refusee";
 export type Quest = {
   id: string; user_id: string; created_by: string | null; source: "programme" | "perso" | "ami" | "surprise" | "retour";
   title: string; instruction: string | null; sets: number; target: number; unit: Unit;
-  xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null; expires_at: string | null;
+  xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null; expires_at: string | null; solo: boolean;
 };
 /** Mêmes motifs que la table `reports`. */
 export const REPORT_REASONS = [
@@ -79,7 +79,7 @@ export function safeNext(next: unknown): string {
 export type Flames = { user_id: string; streak: number; best: number; jokers: number; done_today: boolean; duo: number };
 
 export const BADGES: { id: string; name: string; how: string; mark: string }[] = [
-  { id: "premiere", name: "Premier sang", how: "Faire valider une première quête", mark: "I" },
+  { id: "premiere", name: "Premier sang", how: "Terminer une première quête", mark: "I" },
   { id: "parfaite", name: "Journée parfaite", how: "Terminer les trois quêtes d'un jour", mark: "III" },
   { id: "flamme_7", name: "Flamme vive", how: "Tenir une flamme de 7 jours", mark: "7" },
   { id: "flamme_30", name: "Brasier", how: "Tenir une flamme de 30 jours", mark: "30" },
@@ -89,8 +89,12 @@ export const BADGES: { id: string; name: string; how: string; mark: string }[] =
   { id: "boss_5", name: "Tueur de boss", how: "Vaincre cinq boss en raid", mark: "B" },
   { id: "phenix", name: "Phénix", how: "Revenir après une semaine d'arrêt", mark: "R" },
   { id: "tresor", name: "Chasse au trésor", how: "Ouvrir un coffre de la semaine", mark: "T" },
-  { id: "centurion", name: "Centurion", how: "Faire valider 100 quêtes", mark: "C" },
+  { id: "centurion", name: "Centurion", how: "Terminer 100 quêtes", mark: "C" },
 ];
+/** Mêmes gains que complete_solo() et first_ally(). */
+export const soloXp = (xp: number) => Math.floor(xp / 2);
+export const FIRST_ALLY_XP = 50;
+export const INTRO_COOKIE = "ryzelfit-intro";
 export const days = (n: number) => `${n} jour${n > 1 ? "s" : ""}`;
 
 export type SeasonResult = { month: string; xp: number; active_days: number; place: number | null; players: number; regular: boolean };

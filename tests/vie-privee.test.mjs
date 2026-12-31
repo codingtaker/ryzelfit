@@ -14,7 +14,8 @@ const join = async (u, host) => {
   if (!allied) await as(host, "select answer_request($1,true)", [u]);
 };
 await join(B, A); await join(C, A); await join(C, B);
-const xp = async (u) => (await q("select xp from profiles where id=$1", [u]))[0].xp;
+// Hors bonus du premier allié, vérifié dans solo.test.mjs.
+const xp = async (u) => (await q("select xp - (select coalesce(sum(amount), 0)::int from xp_events where user_id = $1 and reason = 'allie') as xp from profiles where id=$1", [u]))[0].xp;
 const one = async (table, i) => (await q(`select * from ${table} where id=$1`, [i]))[0];
 const upload = async (u, target) => {
   const path = `${u}/${target}/${crypto.randomUUID()}.webm`;

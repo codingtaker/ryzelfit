@@ -3,6 +3,7 @@ import { QuestCard } from "@/components/quest-card";
 import { Chest } from "@/components/motivation";
 import { InstallCard } from "@/components/install";
 import { SaveDay } from "@/components/outbox";
+import { FirstSteps } from "@/components/first-steps";
 import { FlameStatus } from "@/components/flame-status";
 import { NewBadges } from "@/components/badges";
 import { NewSeason } from "@/components/seasons";
@@ -18,7 +19,7 @@ export default async function Page() {
   await refreshRaids();
   await Promise.all([supabase.rpc("claim_badges"), supabase.rpc("claim_seasons")]);
   const yesterday = new Date(Date.parse(day.today) - 864e5).toISOString().slice(0, 10);
-  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }, { data: seasons }, { data: votes }] = await Promise.all([
+  const [friends, { data, error }, { data: fresh }, flames, { data: badges }, { count: devices }, { data: raids }, { data: nudges }, { data: chest }, { data: seasons }, { data: votes }, { count: played }] = await Promise.all([
     getFriends(),
     supabase.from("quests").select("*").eq("user_id", me.id).gte("quest_date", yesterday)
       .order("quest_date").order("position", { nullsFirst: false }).order("created_at").returns<Quest[]>(),
@@ -33,6 +34,7 @@ export default async function Page() {
     supabase.from("season_results").select("month, xp, active_days, place, players, regular").eq("user_id", me.id)
       .is("seen_at", null).order("month", { ascending: false }).returns<SeasonResult[]>(),
     supabase.rpc("my_votes"),
+    supabase.from("quests").select("id", { count: "exact", head: true }).eq("user_id", me.id).in("status", ["validee", "en_attente"]),
   ]);
   if (error) throw new Error(error.message);
 
@@ -62,9 +64,11 @@ export default async function Page() {
   const done = planned.length > 0 && planned.every((q) => q.status === "validee" || q.status === "en_attente");
 
   const canFilm = (q: Quest) => friends.length > 0 && (q.status === "a_faire" || canRetry(q));
+  // Sans allié, la quête du jour se déclare faite, pour la moitié de l'XP.
+  const canSolo = (q: Quest) => !friends.length && q.status === "a_faire" && q.quest_date === day.today;
   const card = (q: Quest) => (
-    <QuestCard key={q.id} quest={q} canFilm={canFilm(q)} votes={(votes as { quest_id: string; judges: number; yes: number }[] | null)?.find((v) => v.quest_id === q.id)}
-      note={q.source === "surprise" && q.status === "a_faire" ? `Double XP, jusqu'à ${closing.format(new Date(q.expires_at!))}` : q.source === "retour" && q.status !== "validee" ? "30 XP de bonus" : undefined}
+    <QuestCard key={q.id} quest={q} canFilm={canFilm(q)} canSolo={canSolo(q)} votes={(votes as { quest_id: string; judges: number; yes: number }[] | null)?.find((v) => v.quest_id === q.id)}
+      note={q.source === "surprise" && q.status === "a_faire" ? `Double XP, jusqu'à ${closing.format(new Date(q.expires_at!))}` : q.source === "retour" && friends.length && q.status !== "validee" ? "30 XP de bonus" : undefined}
       from={q.source === "ami" ? names[q.created_by ?? ""] ?? "un ami" : undefined} />
   );
 
@@ -87,12 +91,13 @@ export default async function Page() {
         quests: [...late, ...today].filter((q) => canFilm(q) && q.source !== "surprise").map((q) => ({ id: q.id, title: q.title, goal: goal(q), unit: q.unit, total: q.sets * q.target, instruction: q.instruction })),
       }} />
 
-      {friends.length === 0 && (
+      {friends.length === 0 && !(asking || asked) && <FirstSteps played={!!played} />}
+      {friends.length === 0 && (asking || asked) && (
         <section className="mt-8 border-l-4 border-braise pl-4">
-          <h2 className="text-2xl">{asking ? `${asking.username} veut devenir ton allié` : asked ? `Demande envoyée à ${asked.username}` : "Il te manque un allié"}</h2>
+          <h2 className="text-2xl">{asking ? `${asking.username} veut devenir ton allié` : `Demande envoyée à ${asked!.username}`}</h2>
           <p className="my-2">{asking ? "Accepte sa demande : vous validerez vos vidéos l'un de l'autre."
-            : asked ? "Dès que vous serez alliés, tu pourras te filmer." : "C'est lui qui valide tes vidéos. Invite un ami pour pouvoir te filmer."}</p>
-          <Link className="btn btn-braise mt-1" href="/allies">{asking ? "Répondre à sa demande" : asked ? "Voir ma demande" : "Inviter un ami"}</Link>
+            : "Dès que vous serez alliés, il validera tes vidéos et tu gagneras toute l'XP."}</p>
+          <Link className="btn btn-braise mt-1" href="/allies">{asking ? "Répondre à sa demande" : "Voir ma demande"}</Link>
         </section>
       )}
 
@@ -125,7 +130,7 @@ export default async function Page() {
       <p className="mt-6"><Link className="lien" href="/coach">Voir ma semaine et mon coach</Link></p>
       {pushConfigured() && devices === 0 && <p><Link className="lien" href="/notifications">Me prévenir quand un allié m'attend</Link></p>}
 
-      <section className="mt-4 grid gap-3" aria-label="Programme du jour">
+      <section id="programme" className="mt-4 grid scroll-mt-4 gap-3" aria-label="Programme du jour">
         {done && <p className="text-xl text-mousse">Tu as tout fait pour aujourd'hui.</p>}
         {programme.length ? programme.map(card)
           : !back.length && <p>Ton corps récupère, et c'est prévu par le programme. Une quête te tente quand même ? <Link className="lien" href="/quetes/nouvelle">Crée la tienne</Link>.</p>}

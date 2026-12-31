@@ -98,6 +98,7 @@ export default async function Page() {
       <div className="mt-8 grid gap-3">
         <Link className="btn btn-pierre" href="/coach">Mon coach</Link>
         <Link className="btn btn-pierre" href="/guide">Guide des exercices</Link>
+        <Link className="btn btn-pierre" href="/decouvrir">Comment marche RYZELFit</Link>
         <Link className="btn btn-pierre" href="/bienvenue?next=/profil">Modifier ma fiche</Link>
         <Link className="btn btn-pierre" href="/notifications">Notifications</Link>
         <Link className="btn btn-pierre" href="/installer">Installer l'application</Link>
