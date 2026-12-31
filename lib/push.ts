@@ -7,7 +7,9 @@ import { supabaseAdmin as admin } from "@/lib/supabase/admin";
 const HOUR = 3600;
 
 type Claim = { message: string; player: string } & (
-  | { topic: "quetes"; details: { nombre: number } }
+  | { topic: "quetes"; details: { nombre: number; jours: number } }
+  | { topic: "rappel"; details: { jours: number; soir: boolean; allies: string[] } }
+  | { topic: "absence"; details: { jours: number; allies: string[] } }
   | { topic: "preuve"; details: { de: string[]; nombre: number; versus: boolean } }
   | { topic: "defi"; details: { de: string[]; nombre: number; raid?: boolean } }
   | { topic: "ami"; details: { de: string[]; accepte: boolean } }
@@ -16,7 +18,7 @@ type Claim = { message: string; player: string } & (
   | { topic: "quete_ami"; details: { de: string[]; nombre: number; titre: string; aujourdhui: boolean } }
   | { topic: "boss"; details: { boss: string; reste: number } }
   | { topic: "saison"; details: { mois: string; place: number | null; joueurs: number; regulier: boolean } }
-  | { topic: "flamme"; details: { jours: number; joker: boolean } }
+  | { topic: "flamme"; details: { jours: number; joker: boolean; heures: number; moment: "soir" | "fin" | "eteinte" | "joker" } }
 );
 type Device = { id: string; user_id: string; endpoint: string; p256dh: string; auth: string };
 type Push = { title: string; body: string; url: string; tag: string };
@@ -27,12 +29,44 @@ export const pushConfigured = () => !!pushKey() && !!process.env.VAPID_PRIVATE_K
 const names = (list: string[]) =>
   list.length === 1 ? list[0] : list.length === 2 ? `${list[0]} et ${list[1]}` : `${list[0]} et ${list.length - 1} autres alliés`;
 
+const inRow = (n: number) => (n > 1 ? `${n} jours de suite` : "un jour");
+/** Une tournure parmi plusieurs, pour ne pas envoyer chaque jour la même phrase. */
+const pick = <T,>(message: string, list: T[]) => list[parseInt(message.slice(0, 6), 16) % list.length];
+
 /** Le texte et la durée de vie : un rappel du matin n'a plus de sens le soir. */
 function write(claim: Claim): { push: Push; ttl: number } {
   switch (claim.topic) {
     case "quetes": {
-      const n = claim.details.nombre;
-      return { ttl: 6 * HOUR, push: { title: n > 1 ? `Tes ${n} quêtes du jour sont prêtes` : "Ta quête du jour est prête", body: "Choisis-en une et filme-toi.", url: "/", tag: "quetes" } };
+      const { nombre: n, jours } = claim.details;
+      return { ttl: 6 * HOUR, push: { title: n > 1 ? `Tes ${n} quêtes du jour sont prêtes` : "Ta quête du jour est prête",
+        body: jours > 0 ? `Flamme : ${inRow(jours)}. Ajoute le suivant.` : pick(claim.message, ["Choisis-en une et filme-toi.", "Commence par la plus courte.", "Une seule suffit pour allumer ta flamme."]),
+        url: "/", tag: "quetes" } };
+    }
+    case "rappel": {
+      const { jours, soir, allies } = claim.details;
+      if (allies.length) return { ttl: 3 * HOUR, push: { title: `${names(allies)} ${allies.length > 1 ? "ont" : "a"} déjà joué aujourd'hui`,
+        body: pick(claim.message, ["Et toi ? Une quête et tu es à égalité.", "Ne leur laisse pas toute l'XP.", "À ton tour de te filmer."].map((t) => allies.length > 1 ? t : t.replace("leur laisse", "lui laisse"))), url: "/", tag: "rappel" } };
+      if (soir) return { ttl: 3 * HOUR, push: { ...pick(claim.message, [
+        { title: "Allume une flamme ce soir", body: "Une seule quête, même courte, et c'est parti." },
+        { title: "Il reste une place pour toi ce soir", body: "Quelques minutes suffisent pour une quête." },
+        { title: "Avant de te poser…", body: "Une petite quête, et ta journée compte." },
+      ]), url: "/", tag: "rappel" } };
+      return { ttl: 3 * HOUR, push: { ...pick(claim.message, [
+        { title: "C'est l'heure de ta quête", body: jours > 0 ? `${inRow(jours).replace(/^u/, "U")} déjà. On continue ?` : "Quelques minutes, et c'est fait." },
+        { title: "Tes quêtes t'attendent toujours", body: "Prends la plus courte et filme-toi." },
+        { title: "Petite pause sport ?", body: jours > 0 ? "Fais-la maintenant, ta flamme sera tranquille ce soir." : "Une seule série, c'est déjà un début." },
+      ]), url: "/", tag: "rappel" } };
+    }
+    case "absence": {
+      const { jours, allies } = claim.details;
+      if (jours >= 30) return { ttl: 24 * HOUR, push: { title: "On arrête de te relancer", body: "Ces rappels ne semblent pas t'aider. Ta place reste ici, reviens quand tu veux.", url: "/", tag: "rappel" } };
+      return { ttl: 24 * HOUR, push: allies.length
+        ? { title: `${names(allies)} ${allies.length > 1 ? "s'entraînent" : "s'entraîne"} sans toi`, body: `${jours} jours sans quête. Reviens avec une toute petite.`, url: "/", tag: "rappel" }
+        : { ...pick(claim.message, [
+          { title: `${jours} jours sans te voir`, body: "On reprend en douceur ? Une seule série suffit." },
+          { title: "Ta flamme t'attend", body: "Une quête, et elle repart." },
+          { title: "Le plus dur, c'est de rouvrir l'appli", body: "Le reste tient en une série." },
+        ]), url: "/", tag: "rappel" } };
     }
     case "preuve": {
       const { de, nombre: n, versus } = claim.details;
@@ -81,7 +115,11 @@ function write(claim: Claim): { push: Push; ttl: number } {
         url: "/", tag: "saison" } };
     }
     case "flamme": {
-      const { jours, joker } = claim.details;
+      const { jours, joker, heures, moment } = claim.details;
+      if (moment === "eteinte") return { ttl: 6 * HOUR, push: { title: "Ta flamme s'est éteinte", body: `Elle a tenu ${jours} jours. Une quête aujourd'hui et tu en rallumes une.`, url: "/", tag: "flamme" } };
+      if (moment === "joker") return { ttl: 6 * HOUR, push: { title: "Un joker a sauvé ta flamme", body: `${jours} jours toujours en jeu. ${joker ? "Il t'en reste un." : "C'était le dernier : joue aujourd'hui."}`, url: "/", tag: "flamme" } };
+      if (moment === "fin") return { ttl: HOUR, push: { title: `Plus que ${heures} heures pour ta flamme`,
+        body: `${jours > 1 ? `${jours} jours de suite` : "Ton premier jour"}${joker ? " : ton joker y passera." : " partiront à minuit.".replace("partiront", jours > 1 ? "partiront" : "partira")} Une seule série suffit.`, url: "/", tag: "flamme" } };
       return { ttl: 3 * HOUR, push: { title: "Ta flamme faiblit",
         body: `${jours > 1 ? `${jours} jours de suite` : "Un jour"} en jeu. ${joker ? "Une quête ce soir et tu gardes ton joker." : "Une seule quête ce soir suffit à la garder."}`,
         url: "/", tag: "flamme" } };
@@ -95,7 +133,8 @@ async function deliver(db: ReturnType<typeof admin>, devices: Device[], push: Pu
     try {
       await sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, JSON.stringify(push), {
         vapidDetails: { subject: SITE, publicKey: process.env.VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! },
-        TTL: ttl, timeout: 10_000,
+        // Urgent : sinon Android garde le message pour lui tant que le téléphone dort.
+        TTL: ttl, timeout: 10_000, urgency: "high",
       });
       return true;
     } catch (e) {

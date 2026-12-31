@@ -99,7 +99,7 @@ export function PushInvite({ userId, publicKey, endpoints }: { userId: string; p
             <li>le boss de ton raid est presque vaincu</li>
             <li>une vidéo attend ton verdict</li>
           </ul>
-          <p className="text-cendre">Trois messages par jour au maximum, jamais la nuit.</p>
+          <p className="text-cendre">Jusqu'à cinq messages par jour, jamais la nuit, et plus aucun rappel une fois ta quête faite.</p>
           <Message result={result} />
           <button className="btn btn-braise" disabled={busy} onClick={enable}>{busy ? "Un instant…" : "Activer les notifications"}</button>
           <button className="lien justify-self-center text-cendre" disabled={busy} onClick={() => dialog.current?.close()}>Plus tard</button>
@@ -180,9 +180,9 @@ export function PushSwitch({ userId, publicKey, endpoints }: { userId: string; p
 }
 
 const TOPICS: [keyof NotificationSettings, string, string][] = [
-  ["quests", "Tes quêtes", "Celles du jour le matin, et la quête surprise de la semaine"],
+  ["quests", "Tes quêtes", "Le matin, puis un rappel à ton heure habituelle, et la quête surprise"],
   ["proofs", "Preuves à valider", "Quand un allié attend ton verdict"],
-  ["flame", "Flamme en danger", "Dès 19 h, si tu n'as rien fait"],
+  ["flame", "Flamme en danger", "À 19 h et une dernière fois avant la nuit, si tu n'as rien fait"],
   ["versus", "Alliés et raids", "Une quête reçue, un défi, un boss presque vaincu, une demande d'ami, la fin d'une saison"],
   ["nudges", "Coups de coude", "Quand un allié te relance"],
 ];

@@ -125,9 +125,9 @@ m = await claim(A);
 assert.equal(m.topic, "surprise"); assert.equal(m.details.titre, "Squats"); assert.equal(m.details.xp, 20);
 assert.ok(m.details.minutes >= 113 && m.details.minutes <= 115);
 await q("delete from notifications where kind='surprise'");
-await q("insert into notifications(user_id,kind,source_key,message_id) values($1,'defi','z',gen_random_uuid())", [A]);
+await q("insert into notifications(user_id,kind,source_key,message_id) select $1,'defi','z'||n,gen_random_uuid() from generate_series(1,3) n", [A]);
 assert.equal(await claim(A), undefined);
-ok("notification prioritaire, douleurs respectées, trois par jour au maximum");
+ok("notification prioritaire, douleurs respectées, cinq par jour au maximum");
 await q("delete from exercise_pains"); await q("delete from notifications");
 
 // Coffre de la semaine

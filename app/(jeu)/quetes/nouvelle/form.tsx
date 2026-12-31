@@ -1,23 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createQuests } from "@/app/actions";
 import { Message, Submit } from "@/components/ui";
+import { GEAR } from "@/lib/gear";
 import { LEVELS, UNITS, type Level, type Unit } from "@/lib/game";
 
 const DAYS = [[1, "Lun"], [2, "Mar"], [3, "Mer"], [4, "Jeu"], [5, "Ven"], [6, "Sam"], [0, "Dim"]] as const;
 
 export type Exercise = { id: string; name: string; unit: Unit; equipment: string };
-const GEAR = [["aucun", "Sans matériel"], ["elastiques", "Avec élastiques"], ["halteres", "Avec haltères"], ["salle", "En salle"]] as const;
 /** De quoi partir : des séries pour des répétitions, une seule durée pour des minutes. */
 const START: Record<Unit, { sets: string; target: string }> = {
   reps: { sets: "3", target: "10" }, secondes: { sets: "3", target: "30" }, minutes: { sets: "1", target: "15" },
 };
 
-export function QuestForm({ today, level, players, exercises }: { exercises: Exercise[]; today: string; level: Level; players: { id: string; name: string }[] }) {
+export function QuestForm({ today, level, players, exercises, initial }: { exercises: Exercise[]; initial?: Exercise; today: string; level: Level; players: { id: string; name: string }[] }) {
   const [result, action] = useActionState(createQuests, {});
   // Champs contrôlés : la saisie survit à un message d'erreur.
-  const [f, setF] = useState({ exercise: "", title: "", sets: "3", target: "10", unit: "reps", date: today, weeks: "1", level: level as string });
+  const [f, setF] = useState({ exercise: initial?.id ?? "", title: "", unit: (initial?.unit ?? "reps") as string, ...START[initial?.unit ?? "reps"], date: today, weeks: "1", level: level as string });
   const [who, setWho] = useState([players[0].id]);
   const [days, setDays] = useState<number[]>([]);
   const bind = (key: keyof typeof f) => ({
@@ -33,15 +34,16 @@ export function QuestForm({ today, level, players, exercises }: { exercises: Exe
 
   return (
     <form action={action} className="mt-6 grid gap-7">
-      <label className="grid gap-2"><span className="font-bold">Exercice</span>
+      <div className="grid gap-1"><label className="grid gap-2"><span className="font-bold">Exercice</span>
         <select className="champ" name="exercise" value={f.exercise} onChange={(e) => choose(e.target.value)} required>
           <option value="" disabled>Choisis un exercice</option>
           {GEAR.map(([gear, label]) => (
             <optgroup key={gear} label={label}>{exercises.filter((e) => e.equipment === gear).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>
           ))}
           <option value="autre">Autre exercice…</option>
-        </select>
-      </label>
+        </select></label>
+        {chosen && <Link className="lien inline-flex items-center justify-self-start" href={`/guide/${chosen.id}`}>Comment faire ?</Link>}
+      </div>
       {f.exercise === "autre" && <label className="grid gap-2"><span className="font-bold">Nom de l'exercice</span>
         <input className="champ" {...bind("title")} placeholder="Corde à sauter" minLength={2} maxLength={60} required />
       </label>}

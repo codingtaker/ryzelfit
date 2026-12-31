@@ -4,6 +4,7 @@ import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RaidOwner, VersusAnswer, VersusCancel } from "@/components/versus-actions";
 import { VersusScore } from "@/components/versus-score";
 import { days, endTime, RAID_FIELDS, RAID_RULE, RAID_XP, UNITS, VERSUS_MODES, VERSUS_XP, type Raid, type Versus } from "@/lib/game";
+import { hasGuide } from "@/lib/guide";
 import { getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 
 type Proof = { id: string; challenge_id: string; user_id: string; path: string; reported: number; gesture: string };
@@ -48,6 +49,7 @@ export default async function Page() {
   const goals = (v: Versus) => v.mode === "equitable" && rivalOf(v) && (
     <p className="text-cendre">Objectifs : {mine(v).goal} {UNITS[v.exercises.unit]} pour toi, {rivalOf(v)!.goal} pour {nameOf(rivalOf(v)!.user_id)}.</p>
   );
+  const how = (v: Versus) => hasGuide(v.exercise_id) && <p><Link className="lien inline-flex items-center" href={`/guide/${v.exercise_id}`}>Comment faire ?</Link></p>;
   const stake = (v: Versus) => v.stake && <p className="break-words">Gage du perdant : <b>{v.stake}</b></p>;
 
   return (
@@ -110,7 +112,7 @@ export default async function Page() {
             <article key={v.id} className="contrat grid gap-2 p-5">
               <h3 className="break-words text-2xl">{nameOf(v.created_by)} te défie : {v.exercises.name}</h3>
               <p>{terms(v)}. Le chrono part dès que tu acceptes.</p>
-              {goals(v)}{stake(v)}
+              {goals(v)}{stake(v)}{how(v)}
               <VersusAnswer id={v.id} />
             </article>
           ))}
@@ -141,7 +143,7 @@ export default async function Page() {
                   <p className="text-cendre">{over ? "Temps écoulé. Le résultat tombe quand toutes les preuves sont jugées." : `Fin ${endTime(v.ends_at!, me.timezone)}`}</p>
                 </div>
                 <VersusScore versus={v} me={me.id} rival={nameOf(rivalOf(v)?.user_id)} />
-                {stake(v)}
+                {stake(v)}{how(v)}
                 {waiting > 0 && <p className="text-cendre">{waiting > 1 ? `${waiting} vidéos attendent` : "Une vidéo attend"} le jugement de ton adversaire, 24 heures au maximum.</p>}
                 {!over && rivalOf(v) && <Link className="btn btn-braise" href={`/filmer/versus/${v.id}`}>Me filmer</Link>}
               </article>

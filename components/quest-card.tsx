@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { goal, type Quest } from "@/lib/game";
+import { hasGuide } from "@/lib/guide";
 import { DeleteQuest } from "./delete-quest";
 import { PainButton } from "./coach-actions";
 import { Seal } from "./sigils";
@@ -22,6 +23,7 @@ export function QuestCard({ quest: q, canFilm, from, note, votes }: { quest: Que
       {q.status === "en_attente" && <p className="mt-2 text-cendre">{votes && votes.judges > 1
         ? `${votes.yes} allié${votes.yes > 1 ? "s" : ""} sur ${votes.judges} ${votes.yes > 1 ? "ont" : "a"} validé. Les autres ont 24 heures.` : "Ton ami a 24 heures pour regarder ta vidéo."}</p>}
       {q.instruction && canFilm && <p className="mt-2 text-cendre">{q.instruction}</p>}
+      {hasGuide(q.exercise_id) && q.status !== "validee" && <p className="mt-1"><Link className="lien inline-flex items-center" href={`/guide/${q.exercise_id}`}>Comment faire ?</Link></p>}
       {(canFilm || (own && q.status === "a_faire")) && (
         <div className="mt-4 flex items-center gap-4">
           {canFilm && <Link className="btn btn-braise grow" href={`/filmer/${q.id}`}>Me filmer</Link>}
