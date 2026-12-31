@@ -1,4 +1,4 @@
-// Règles des notifications : bon moment, bon sujet, trois par jour, heures calmes, droits.
+// Règles des notifications : bon moment, bon sujet, cinq par jour, heures calmes, droits.
 import assert from "node:assert/strict";
 import { openBase, files, id, ok, refuse as no, done } from "./base.mjs";
 const { db, migrate, as } = await openBase();
@@ -67,8 +67,10 @@ ok("rien en double");
 
 // Plafond
 await proof(B, A);
+assert.equal((await claim())[0].topic, "preuve");
+await proof(B, A);
 assert.equal((await claim()).length, 0);
-ok("deux messages en journée");
+ok("trois messages en journée");
 await reset(); await at(15);
 await q("update proofs set status='validee'");
 const late = await proof(B, A);
@@ -178,18 +180,17 @@ assert.equal((await q("select private.today($1)=any(private.rest_days($1)) r", [
 await proof(B, A);
 m = await claim([A]);
 assert.equal(m[0].topic, "flamme");
-assert.deepEqual(m[0].details, { jours: 1, joker: false });
+assert.deepEqual(m[0].details, { jours: 1, joker: false, moment: "soir", heures: 5 });
 ok("flamme en danger le soir, avant les preuves");
 assert.equal((await claim([A]))[0].topic, "preuve");
-await proof(C, A);
-assert.equal((await claim([A]))[0].topic, "preuve");
+for (let i = 0; i < 3; i++) { await proof(C, A); assert.equal((await claim([A]))[0].topic, "preuve"); }
 await proof(C, A);
 assert.equal((await claim([A])).length, 0);
-ok("trois messages par jour, pas un de plus");
+ok("cinq messages par jour, pas un de plus");
 await reset(); await q("update proofs set status='validee'");
 await at(18);
-assert.equal((await claim([A])).length, 0);
-await at(19);
+assert.ok(!(await claim([A])).some((x) => x.topic === "flamme"));
+await reset(); await at(19);
 await q("delete from program_items where program_id in (select id from programs where user_id=$1)", [A]);
 assert.equal((await claim([A])).length, 0);
 ok("pas d'alerte avant 19 h ni un jour de repos");

@@ -104,6 +104,10 @@ Le joueur choisit un ou plusieurs alliés, ou tous d'un coup. Les juges et leurs
 - Tous doivent valider ; un seul refus refuse la preuve. Sans réponse sous 24 heures, elle est acceptée.
 - « Les défier » envoie aussi la même quête aux juges, pour le jour même (cinq quêtes ajoutées au maximum par joueur).
 
+## Guide des exercices
+
+`/guide` explique chaque exercice : à quoi il sert, les étapes en images, les erreurs à éviter et une version plus facile. Les textes et les positions sont dans `lib/guide.ts`. Les images sont dessinées à partir d'angles (`lib/figure.ts`, `components/figure.tsx`) : aucun fichier à télécharger, aucun droit d'auteur. Un exercice ajouté au catalogue doit recevoir son guide, un test le vérifie.
+
 ## Objectifs des versus
 
 L'auteur du défi fixe l'objectif : le même pour les deux, ou un chacun. L'application propose celui du niveau (table `exercise_goals`). L'adversaire le voit avant d'accepter.
@@ -137,7 +141,17 @@ Le coach compose une semaine de quêtes avec [Rodium AI](https://www.rodiumai.io
 
 ## Notifications
 
-La base choisit qui prévenir : quêtes prêtes le matin, preuve à valider, défi reçu, flamme en danger dès 19 h. Trois messages par jour et par joueur au maximum, dont un gardé pour le soir, et rien pendant les heures calmes.
+La base choisit qui prévenir : preuve à valider, défi reçu, et des rappels tant que la journée n'est pas faite. Cinq messages par jour et par joueur au maximum, dont deux gardés pour le soir, et rien pendant les heures calmes.
+
+| Moment | Rappel |
+| --- | --- |
+| Matin | Quêtes prêtes, ou flamme éteinte la veille, ou joker utilisé |
+| Heure habituelle du joueur (17 h par défaut) | « C'est l'heure de ta quête », ou les alliés qui ont déjà joué |
+| 19 h | Flamme en danger, ou invitation à en allumer une |
+| Dernière heure avant les heures calmes | Dernière alerte pour la flamme |
+| 4, 6, 9, 14, 21 et 30 jours d'absence | Relance, puis silence |
+
+La page Notifications affiche l'heure du dernier passage des rappels. Si elle date de plus d'une heure, regarde `cron.job_run_details` et `net._http_response` dans Supabase.
 
 1. Crée les deux clés : `npx web-push generate-vapid-keys`.
 2. Mets-les dans `VAPID_PUBLIC_KEY` et `VAPID_PRIVATE_KEY`, avec `SUPABASE_SECRET_KEY`. Sans elles, les notifications restent coupées.
