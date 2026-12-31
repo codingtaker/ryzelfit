@@ -39,7 +39,7 @@ function write(claim: Claim): { push: Push; ttl: number } {
     case "quetes": {
       const { nombre: n, jours } = claim.details;
       return { ttl: 6 * HOUR, push: { title: n > 1 ? `Tes ${n} quêtes du jour sont prêtes` : "Ta quête du jour est prête",
-        body: jours > 0 ? `Flamme : ${inRow(jours)}. Ajoute le suivant.` : pick(claim.message, ["Choisis-en une et filme-toi.", "Commence par la plus courte.", "Une seule suffit pour allumer ta flamme."]),
+        body: jours > 0 ? `Flamme : ${inRow(jours)}. Ajoute le suivant.` : pick(claim.message, ["Choisis-en une et lance-toi.", "Commence par la plus courte.", "Une seule suffit pour allumer ta flamme."]),
         url: "/", tag: "quetes" } };
     }
     case "rappel": {
@@ -53,7 +53,7 @@ function write(claim: Claim): { push: Push; ttl: number } {
       ]), url: "/", tag: "rappel" } };
       return { ttl: 3 * HOUR, push: { ...pick(claim.message, [
         { title: "C'est l'heure de ta quête", body: jours > 0 ? `${inRow(jours).replace(/^u/, "U")} déjà. On continue ?` : "Quelques minutes, et c'est fait." },
-        { title: "Tes quêtes t'attendent toujours", body: "Prends la plus courte et filme-toi." },
+        { title: "Tes quêtes t'attendent toujours", body: "Prends la plus courte et lance-toi." },
         { title: "Petite pause sport ?", body: jours > 0 ? "Fais-la maintenant, ta flamme sera tranquille ce soir." : "Une seule série, c'est déjà un début." },
       ]), url: "/", tag: "rappel" } };
     }

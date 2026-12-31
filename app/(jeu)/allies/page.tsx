@@ -7,7 +7,7 @@ import { NudgeButton } from "@/components/motivation";
 import { regularity } from "@/components/seasons";
 import { ProofReview } from "@/components/proof-review";
 import { Flame } from "@/components/logo";
-import { days, goal, levelName, nf, rankOf, seasonEnd, seasonName, type Quest, type Reward } from "@/lib/game";
+import { days, FIRST_ALLY_XP, goal, levelName, nf, rankOf, seasonEnd, seasonName, type Quest, type Reward } from "@/lib/game";
 import { publicOrigin } from "@/lib/site";
 import { getFlames, getFriends, getRequests, openDay, requirePlayer } from "@/lib/player";
 
@@ -62,7 +62,7 @@ export default async function Page() {
         </section>
       )}
       <section className="mt-8">
-        {friends.length === 0 && !requests.length && <p>Pas encore d'allié. Envoie ton lien à un ami : il l'ouvre, crée son compte et accepte.</p>}
+        {friends.length === 0 && !requests.length && <p>Ton premier allié te rapporte {FIRST_ALLY_XP} XP, puis toute l'XP de tes quêtes au lieu de la moitié. Envoie ton lien à un ami : il l'ouvre, crée son compte et accepte.</p>}
         <ul className="divide-y divide-joint">
           {friends.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center gap-4 py-4">

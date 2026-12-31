@@ -166,7 +166,8 @@ assert.equal((await as(A, "select * from exercise_pains")).length, 0);
 ok("douleur: exercice retire, prive");
 await as(B, `select accept_invite((select code from invites limit 0))`).catch(() => {});
 await db.query("insert into friendships values($1,$2)", [A, B]);
-const xp = async (u) => (await q("select xp from profiles where id=$1", [u]))[0].xp;
+// Hors bonus du premier allié, vérifié dans solo.test.mjs.
+const xp = async (u) => (await q("select xp - (select coalesce(sum(amount), 0)::int from xp_events where user_id = $1 and reason = 'allie') as xp from profiles where id=$1", [u]))[0].xp;
 for (const x of await q("select id from quests where user_id=$1", [B])) {
   const p = `${B}/${x.id}/v.webm`;
   await as(B, `insert into storage.objects(bucket_id,name) values('preuves',$1)`, [p]);

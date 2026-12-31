@@ -4,7 +4,7 @@ import { SITE, TEAM_HOST } from "@/lib/site";
 import { safeNext } from "@/lib/game";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/env";
 
-const PUBLIC = ["/connexion", "/auth/", "/rejoindre/", "/politique", "/conditions", "/effacer-compte"];
+const PUBLIC = ["/connexion", "/auth/", "/rejoindre/", "/politique", "/conditions", "/effacer-compte", "/decouvrir"];
 
 export async function proxy(request: NextRequest) {
   if (request.headers.get("host") === TEAM_HOST && request.method === "GET")

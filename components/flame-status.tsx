@@ -4,7 +4,7 @@ import { Flame } from "./logo";
 export function FlameStatus({ flame, rest }: { flame: Flames; rest: boolean }) {
   const { streak, jokers, done_today } = flame;
   const hint = done_today ? "Ta journée est comptée."
-    : streak === 0 ? "Envoie une preuve pour l'allumer."
+    : streak === 0 ? "Termine une quête pour l'allumer."
     : rest ? "Le repos prévu la garde allumée."
     : jokers > 0 ? "Une quête avant minuit, sinon un joker sera utilisé." : "Une quête avant minuit, ou elle s'éteint.";
   return (

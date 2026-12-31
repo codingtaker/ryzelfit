@@ -83,6 +83,12 @@ Le bouton « Signaler » se trouve sous chaque vidéo reçue et dans « Gérer �
 
 Page `/confidentialite` : joueurs bloqués et effacement du compte. Les preuves se retirent depuis le profil. La base décide (`block_player`, `withdraw_proof`, déclencheur `close_account`), le site efface les vidéos avec `SUPABASE_SECRET_KEY`, et la tâche de nuit rattrape les échecs.
 
+## Accueil des nouveaux joueurs
+
+- **Présentation :** quatre écrans avant la page de connexion, une seule fois par appareil (cookie `ryzelfit-intro`). Textes dans `components/intro.tsx`. On la revoit sur `/decouvrir`, ou depuis le profil.
+- **En solo :** sans allié, le joueur déclare sa quête du jour faite, sans vidéo (`complete_solo`). Il gagne la moitié de l'XP, sa flamme et ses badges. Quatre quêtes par jour au maximum. Dès qu'il a un allié, il doit se filmer.
+- **Premier allié :** 50 XP pour chacun des deux joueurs dont c'est le premier, une seule fois.
+
 ## Motivation
 
 - **Coup de coude :** une fois par jour et par allié, seulement s'il n'a rien fait et que ce n'est pas son jour de repos.

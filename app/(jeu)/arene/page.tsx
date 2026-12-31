@@ -3,7 +3,7 @@ import { ProofReview } from "@/components/proof-review";
 import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RaidOwner, VersusAnswer, VersusCancel } from "@/components/versus-actions";
 import { VersusScore } from "@/components/versus-score";
-import { days, endTime, RAID_FIELDS, RAID_RULE, RAID_XP, UNITS, VERSUS_MODES, VERSUS_XP, type Raid, type Versus } from "@/lib/game";
+import { days, endTime, FIRST_ALLY_XP, RAID_FIELDS, RAID_RULE, RAID_XP, UNITS, VERSUS_MODES, VERSUS_XP, type Raid, type Versus } from "@/lib/game";
 import { hasGuide } from "@/lib/guide";
 import { getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 
@@ -63,7 +63,7 @@ export default async function Page() {
           </div>
         : <section className="mt-8 border-l-4 border-braise pl-4">
             <h2 className="text-2xl">Il te manque un adversaire</h2>
-            <p className="my-2">Invite un ami pour pouvoir le défier.</p>
+            <p className="my-2">Les versus et les raids se jouent à deux ou plus. Invite un ami : vous gagnez {FIRST_ALLY_XP} XP chacun si c'est votre premier allié.</p>
             <Link className="btn btn-braise mt-1" href="/allies">Inviter un ami</Link>
           </section>}
 

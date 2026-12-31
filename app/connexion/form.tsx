@@ -31,9 +31,9 @@ function explain(code?: string) {
   }
 }
 
-export function LoginForm({ next, linkError }: { next: string; linkError: keyof typeof LINK_ERROR | null }) {
+export function LoginForm({ next, linkError, fresh }: { next: string; fresh?: boolean; linkError: keyof typeof LINK_ERROR | null }) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("connexion");
+  const [mode, setMode] = useState<Mode>(fresh ? "inscription" : "connexion");
   const [busy, setBusy] = useState(false);
   const [email, setEmail] = useState("");
   const [verify, setVerify] = useState<{ justSent: boolean } | null>(null);
