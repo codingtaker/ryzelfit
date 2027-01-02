@@ -11,11 +11,15 @@ export type Pose = {
   head?: number;
   /** Hauteur au-dessus du sol. */
   lift?: number;
-  prop?: "halteres" | "goblet" | "elastique-pieds" | "elastique-mur" | "marche" | "velo" | "rameur";
+  prop?: "halteres" | "goblet" | "elastique-pieds" | "elastique-mur" | "marche" | "velo" | "rameur" | "barre" | "chaise" | "siege" | "banc" | "sac";
+  /** Ce qui porte le corps quand ce ne sont pas les pieds. */
+  on?: "mains" | "dos" | "ventre";
+  /** Vu de face : milieu des épaules, et écart des mains au sol. */
+  front?: { x: number; y: number; hands: number };
   arrow?: "haut" | "bas" | "avant" | "arriere";
 };
 const TORSO = 50, THIGH = 40, SHIN = 38, FOOT = 13, UPPER = 27, FORE = 26;
-export const STEP = 26;
+export const STEP = 26, BENCH = 40;
 
 const go = ([x, y]: Pt, angle: number, length: number): Pt => [x + Math.cos((angle * Math.PI) / 180) * length, y + Math.sin((angle * Math.PI) / 180) * length];
 
@@ -34,13 +38,24 @@ export function skeleton(p: Pose) {
   return { hip: move(hip), shoulder: move(shoulder), head: move(s.head), leg: s.leg.map(move), leg2: s.leg2.map(move), arm: s.arm.map(move), arm2: s.arm2.map(move) };
 }
 
+/** Le coude d'un bras vu de face, plié vers l'extérieur. */
+export function elbow([x, y]: Pt, [hx, hy]: Pt, side: 1 | -1): Pt {
+  const L = 38, dx = hx - x, dy = hy - y, d = Math.hypot(dx, dy), h = Math.sqrt(Math.max(0, L * L - (d * d) / 4));
+  return [x + dx / 2 + (side * dy * h) / d, y + dy / 2 - (side * dx * h) / d];
+}
+
 /** Le haut du dessin : le même pour toutes les étapes d'un exercice, pour garder la même échelle. */
 export const topOf = (poses: Pose[]) => Math.min(-120, ...poses.flatMap((p) => { const s = skeleton(p); return [s.head[1] - 18, ...[...s.arm, ...s.arm2].map(([, y]) => y - 16)]; }));
 
+/** Hauteur de la barre de traction : bras tendus, les pieds ne touchent pas le sol. */
+export const BAR = 200;
+/** Suspendu : les mains restent sur la barre, quelle que soit la position. */
+export const hang = (pose: Pose): Pose => ({ ...pose, prop: "barre", lift: BAR + skeleton(pose).arm.at(-1)![1] });
+
 const sin = (a: number) => Math.sin((a * Math.PI) / 180);
 /** Corps droit, en appui sur les mains ou les avant-bras. `raised` : pieds sur une marche. */
-export function plank(arm: [number, number], { knees = false, raised = 0 } = {}): Pose {
-  const height = sin(arm[0]) * UPPER + sin(arm[1]) * FORE;
+export function plank(arm: [number, number], { knees = false, raised = 0, bench = 0 } = {}): Pose {
+  const height = bench + sin(arm[0]) * UPPER + sin(arm[1]) * FORE;
   const a = (Math.asin((height - (knees ? 0 : 11 + raised)) / (TORSO + THIGH + (knees ? 0 : SHIN))) * 180) / Math.PI;
-  return { torso: -a, leg: [180 - a, knees ? 215 : 180 - a, knees ? 250 : 58], arm, prop: raised ? "marche" : undefined };
+  return { torso: -a, leg: [180 - a, knees ? 215 : 180 - a, knees ? 250 : 58], arm, prop: raised ? "marche" : bench ? "banc" : undefined };
 }

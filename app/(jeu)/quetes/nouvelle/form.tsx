@@ -4,12 +4,12 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { createQuests } from "@/app/actions";
 import { Message, Submit } from "@/components/ui";
-import { GEAR } from "@/lib/gear";
+import { groupOf, GROUPS } from "@/lib/gear";
 import { LEVELS, UNITS, type Level, type Unit } from "@/lib/game";
 
 const DAYS = [[1, "Lun"], [2, "Mar"], [3, "Mer"], [4, "Jeu"], [5, "Ven"], [6, "Sam"], [0, "Dim"]] as const;
 
-export type Exercise = { id: string; name: string; unit: Unit; equipment: string };
+export type Exercise = { id: string; name: string; unit: Unit; equipment: string; skill: boolean };
 /** De quoi partir : des séries pour des répétitions, une seule durée pour des minutes. */
 const START: Record<Unit, { sets: string; target: string }> = {
   reps: { sets: "3", target: "10" }, secondes: { sets: "3", target: "30" }, minutes: { sets: "1", target: "15" },
@@ -37,8 +37,8 @@ export function QuestForm({ today, level, players, exercises, initial }: { exerc
       <div className="grid gap-1"><label className="grid gap-2"><span className="font-bold">Exercice</span>
         <select className="champ" name="exercise" value={f.exercise} onChange={(e) => choose(e.target.value)} required>
           <option value="" disabled>Choisis un exercice</option>
-          {GEAR.map(([gear, label]) => (
-            <optgroup key={gear} label={label}>{exercises.filter((e) => e.equipment === gear).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>
+          {GROUPS.map(([gear, label]) => (
+            <optgroup key={gear} label={label}>{exercises.filter((e) => groupOf(e) === gear).map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}</optgroup>
           ))}
           <option value="autre">Autre exercice…</option>
         </select></label>

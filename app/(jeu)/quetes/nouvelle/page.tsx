@@ -6,7 +6,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
   const { exercice } = await searchParams;
   const { supabase, me } = await requirePlayer();
   const [friends, { today }, { data: exercises, error }] = await Promise.all([
-    getFriends(), openDay(), supabase.from("exercises").select("id, name, unit, equipment").order("name").returns<Exercise[]>(),
+    getFriends(), openDay(), supabase.from("exercises").select("id, name, unit, equipment, skill").order("name").returns<Exercise[]>(),
   ]);
   if (error) throw new Error(error.message);
   return (

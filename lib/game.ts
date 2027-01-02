@@ -3,7 +3,7 @@ export type Unit = "reps" | "secondes" | "minutes";
 export type QuestStatus = "a_faire" | "en_attente" | "validee" | "refusee";
 
 export type Quest = {
-  id: string; user_id: string; created_by: string | null; source: "programme" | "perso" | "ami" | "surprise" | "retour";
+  id: string; user_id: string; created_by: string | null; source: "programme" | "perso" | "ami" | "surprise" | "retour" | "evenement";
   title: string; instruction: string | null; sets: number; target: number; unit: Unit;
   xp: number; quest_date: string; status: QuestStatus; exercise_id: string | null; rest_seconds: number | null; expires_at: string | null; solo: boolean;
 };
@@ -63,6 +63,11 @@ export type Program = {
   program_items: { day: number; position: number; exercise_id: string; sets: number; target: number; rest_seconds: number; exercises: { name: string; unit: Unit } }[];
 };
 export const FEELINGS = [["facile", "Facile"], ["correct", "Correct"], ["dur", "Dur"]] as const;
+
+export type GameEvent = { id: string; title: string; pitch: string; caution: string; starts_at: string; ends_at: string };
+/** `last` : le dernier jour joué, la veille de la borne de fin. */
+export const eventDate = (iso: string, last = false) =>
+  new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(Date.parse(iso) - (last ? 1000 : 0)));
 
 export const nf = new Intl.NumberFormat("fr-FR");
 

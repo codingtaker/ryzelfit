@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Figure } from "@/components/figure";
 import { topOf } from "@/lib/figure";
-import { GEAR } from "@/lib/gear";
+import { groupOf, GROUPS } from "@/lib/gear";
 import { GUIDES, hasGuide } from "@/lib/guide";
 import { requirePlayer } from "@/lib/player";
 
@@ -10,14 +10,14 @@ export const metadata: Metadata = { title: "Guide des exercices" };
 
 export default async function Page() {
   const { supabase } = await requirePlayer();
-  const { data, error } = await supabase.from("exercises").select("id, name, equipment").order("name").returns<{ id: string; name: string; equipment: string }[]>();
+  const { data, error } = await supabase.from("exercises").select("id, name, equipment, skill").order("name").returns<{ id: string; name: string; equipment: string; skill: boolean }[]>();
   if (error) throw new Error(error.message);
   return (
     <>
       <h1 className="text-4xl">Guide des exercices</h1>
       <p className="mt-2 text-cendre">Un nom ne te dit rien ? Touche-le pour voir le geste, étape par étape.</p>
-      {GEAR.map(([gear, label]) => {
-        const list = data.filter((e) => e.equipment === gear && hasGuide(e.id));
+      {GROUPS.map(([gear, label]) => {
+        const list = data.filter((e) => groupOf(e) === gear && hasGuide(e.id));
         return list.length > 0 && (
           <section key={gear} className="mt-8">
             <h2 className="text-2xl">{label}</h2>

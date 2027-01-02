@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { EventCard } from "@/components/event-card";
 import { ProofReview } from "@/components/proof-review";
 import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RaidOwner, VersusAnswer, VersusCancel } from "@/components/versus-actions";
 import { VersusScore } from "@/components/versus-score";
 import { days, endTime, FIRST_ALLY_XP, RAID_FIELDS, RAID_RULE, RAID_XP, UNITS, VERSUS_MODES, VERSUS_XP, type Raid, type Versus } from "@/lib/game";
 import { hasGuide } from "@/lib/guide";
-import { getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
+import { getEvents, getFriends, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 
 type Proof = { id: string; challenge_id: string; user_id: string; path: string; reported: number; gesture: string };
 const FIELDS = "*, exercises(name, unit, instruction), challenge_members(user_id, goal, total, percent)";
@@ -30,6 +31,7 @@ export default async function Page() {
   const { data: urls } = toJudge.length
     ? await supabase.storage.from("preuves").createSignedUrls(toJudge.map((p) => p.path), 3600) : { data: [] };
 
+  const events = await getEvents();
   const inTeam = (r: Raid, answer: string) => r.raid_members.some((m) => m.user_id === me.id && m.answer === answer);
   const calls = raids.filter((r) => r.status === "recrute" && inTeam(r, "invite"));
   const joined = raids.filter((r) => inTeam(r, "accepte"));
@@ -66,6 +68,8 @@ export default async function Page() {
             <p className="my-2">Les versus et les raids se jouent à deux ou plus. Invite un ami : vous gagnez {FIRST_ALLY_XP} XP chacun si c'est votre premier allié.</p>
             <Link className="btn btn-braise mt-1" href="/allies">Inviter un ami</Link>
           </section>}
+
+      {(events.current ?? events.last) && <EventCard event={(events.current ?? events.last)!} over={!events.current} />}
 
       {calls.length > 0 && (
         <section className="mt-8 grid gap-3">

@@ -7,7 +7,7 @@ import { Seal } from "./sigils";
 import { SoloDone } from "./solo-done";
 
 export function QuestCard({ quest: q, canFilm, canSolo, from, note, votes }: { quest: Quest; canFilm: boolean; canSolo?: boolean; from?: string; note?: string; votes?: { judges: number; yes: number } }) {
-  const own = q.source === "perso" || q.source === "ami";
+  const own = q.source === "perso" || q.source === "ami" || q.source === "evenement";
   return (
     <article className="contrat p-4 pl-5">
       <div className="flex items-start justify-between gap-3">
