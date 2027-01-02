@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
-import type { Flames, FriendRequest, Profile } from "@/lib/game";
+import type { Flames, FriendRequest, GameEvent, Profile } from "@/lib/game";
 
 export const getUserId = cache(async () => {
   const supabase = await supabaseServer();
@@ -31,6 +31,15 @@ export const getFriends = cache(async () => {
     .select("id, username, level, timezone, xp, onboarded_at, avatar, title, frame").in("id", ids).returns<Profile[]>();
   if (e2) throw new Error(e2.message);
   return ids.map((id) => data.find((p) => p.id === id)).filter((p): p is Profile => !!p?.onboarded_at);
+});
+
+/** Le défi en cours, le dernier terminé et le prochain. */
+export const getEvents = cache(async () => {
+  const { supabase } = await requirePlayer();
+  const { data, error } = await supabase.from("events").select("*").order("starts_at").returns<GameEvent[]>();
+  if (error) throw new Error(error.message);
+  const now = Date.now(), from = (e: GameEvent) => Date.parse(e.starts_at), to = (e: GameEvent) => Date.parse(e.ends_at);
+  return { current: data.find((e) => from(e) <= now && now < to(e)), last: data.findLast((e) => to(e) <= now), next: data.find((e) => from(e) > now) };
 });
 
 export const getRequests = cache(async () => {

@@ -114,6 +114,12 @@ Le joueur choisit un ou plusieurs alliés, ou tous d'un coup. Les juges et leurs
 
 `/guide` explique chaque exercice : à quoi il sert, les étapes en images, les erreurs à éviter et une version plus facile. Les textes et les positions sont dans `lib/guide.ts`. Les images sont dessinées à partir d'angles (`lib/figure.ts`, `components/figure.tsx`) : aucun fichier à télécharger, aucun droit d'auteur. Un exercice ajouté au catalogue doit recevoir son guide, un test le vérifie.
 
+## Défi du mois
+
+`/evenement` propose un défi de calisthénie par mois, ouvert à tous. Une ou deux séances validées (`sessions`) ouvrent l'étape suivante, avec un jour de repos entre deux séances. Le classement montre le pseudo, l'emblème, l'XP et l'étape de chaque participant, jamais les vidéos. Une séance faite sans allié rapporte la moitié de l'XP et s'affiche comme non vérifiée.
+
+Janvier à avril 2027 sont prêts. Pour en ajouter un, insère une ligne dans `events` et ses étapes dans `event_steps`, dans une nouvelle migration (modèle : `20270102000022_evenements.sql`). Deux défis ne doivent pas se chevaucher, un test le vérifie.
+
 ## Objectifs des versus
 
 L'auteur du défi fixe l'objectif : le même pour les deux, ou un chacun. L'application propose celui du niveau (table `exercise_goals`). L'adversaire le voit avant d'accepter.

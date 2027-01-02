@@ -368,6 +368,19 @@ export async function blockPlayer(id: string): Promise<Result> {
   return {};
 }
 
+/** Une action du défi : un seul appel, puis tout se relit. */
+async function eventCall(name: string, args: Record<string, unknown>): Promise<Result> {
+  const supabase = await supabaseServer();
+  const { error } = await supabase.rpc(name, args);
+  if (error) return explain(error);
+  revalidatePath("/", "layout");
+  return {};
+}
+export async function joinEvent(id: string): Promise<Result> { return eventCall("join_event", { p_event: id }); }
+export async function leaveEvent(id: string): Promise<Result> { return eventCall("leave_event", { p_event: id }); }
+export async function startEventStep(id: string, step: number): Promise<Result> { return eventCall("start_event_step", { p_event: id, p_step: step }); }
+export async function blockRival(id: string): Promise<Result> { return eventCall("block_rival", { p_player: id }); }
+
 export async function unblockPlayer(id: string): Promise<Result> {
   const supabase = await supabaseServer();
   const { error } = await supabase.rpc("unblock_player", { p_player: id });

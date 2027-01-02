@@ -18,6 +18,7 @@ export default function Page() {
         <li><b>Ton compte :</b> ton adresse e-mail et ton mot de passe chiffré. Si tu passes par Google, ton nom et ta photo Google nous sont aussi transmis, mais l'application ne les affiche pas.</li>
         <li><b>Ta fiche :</b> pseudo, emblème, niveau, objectif, matériel, jours d'entraînement, fuseau horaire, et les gênes physiques que tu choisis de signaler.</li>
         <li><b>Ton activité :</b> quêtes, résultats, XP, badges, alliés, défis et exercices que tu dis douloureux.</li>
+        <li><b>Ton défi du mois :</b> si tu y participes, ton pseudo, ton emblème, ton XP du défi et ton étape sont visibles par tous les joueurs, même ceux que tu ne connais pas. Quitter le défi te retire du classement.</li>
         <li><b>Tes vidéos :</b> celles que tu filmes comme preuves, sans le son. La caméra ne s'ouvre que sur l'écran où tu te filmes.</li>
         <li><b>Tes notifications :</b> si tu les actives, l'identifiant technique qui permet de les envoyer à ton appareil.</li>
         <li><b>Tes signalements :</b> le motif, ton message et, le cas échéant, une copie de la vidéo signalée.</li>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { QuestCard } from "@/components/quest-card";
 import { Chest } from "@/components/motivation";
+import { EventCard } from "@/components/event-card";
 import { InstallCard } from "@/components/install";
 import { SaveDay } from "@/components/outbox";
 import { FirstSteps } from "@/components/first-steps";
@@ -10,7 +11,7 @@ import { NewSeason } from "@/components/seasons";
 import { RaidDeadline, RaidScore } from "@/components/raid";
 import { RankSigil, XpWick } from "@/components/sigils";
 import { goal, longDate, RAID_FIELDS, type Quest, type Raid, type SeasonResult } from "@/lib/game";
-import { getFlames, getFriends, getRequests, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
+import { getEvents, getFlames, getFriends, getRequests, openDay, refreshRaids, refreshVersus, requirePlayer } from "@/lib/player";
 import { pushConfigured } from "@/lib/push";
 
 export default async function Page() {
@@ -48,13 +49,14 @@ export default async function Page() {
   const today = data.filter((q) => q.quest_date === day.today && !missed(q));
   const late = data.filter((q) => q.quest_date === yesterday && canRetry(q));
   const soon = data.filter((q) => q.quest_date > day.today);
-  const requests = await getRequests();
+  const [requests, events] = await Promise.all([getRequests(), getEvents()]);
   const asking = requests.find((r) => !r.sent), asked = requests.find((r) => r.sent);
   const names = Object.fromEntries(friends.map((f) => [f.id, f.username!]));
   const programme = today.filter((q) => q.source === "programme");
   const surprise = today.filter((q) => q.source === "surprise");
   const back = today.filter((q) => q.source === "retour");
   const extra = today.filter((q) => q.source === "perso" || q.source === "ami");
+  const trial = today.filter((q) => q.source === "evenement");
   const callers = nudges as string[] | null;
   // Un équipier qui a refusé voit encore le raid en base, mais il n'y joue pas.
   const raid = raids?.find((r) => r.raid_members.some((m) => m.user_id === me.id && m.answer === "accepte"));
@@ -126,6 +128,14 @@ export default async function Page() {
           {late.map(card)}
         </section>
       )}
+
+      {trial.length > 0
+        ? <section id="defi" className="mt-8 grid scroll-mt-4 gap-3">
+            <h2 className="text-2xl">Défi du mois</h2>
+            {trial.map(card)}
+            <p><Link className="lien" href="/evenement">Voir les étapes et le classement</Link></p>
+          </section>
+        : events.current && <EventCard event={events.current} />}
 
       <p className="mt-6"><Link className="lien" href="/coach">Voir ma semaine et mon coach</Link></p>
       {pushConfigured() && devices === 0 && <p><Link className="lien" href="/notifications">Me prévenir quand un allié m'attend</Link></p>}

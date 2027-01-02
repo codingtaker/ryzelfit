@@ -67,5 +67,8 @@
 }
 @keyframes roue { to { transform: rotate(1turn); } }
 @media (prefers-reduced-motion: reduce) { [data-tap]::after { animation-duration: 3s !important; } }
+.onde { transform-origin: 50% 50%; animation: onde 3.6s ease-out infinite; opacity: 0; }
+@keyframes onde { 0% { transform: scale(.55); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .onde { animation: none; opacity: .5; } }
 @keyframes coup { from { transform: scale(2.4) rotate(-18deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .coup { animation: none; } }

@@ -20,7 +20,8 @@ for (const [id, g] of Object.entries(GUIDES)) {
       assert.ok(Math.abs(x) <= 96 && y >= top + 8 && y <= 1, `${where} : ${x.toFixed()} ${y.toFixed()} hors du cadre`);
     // Les deux pieds, ou les pieds et les mains, touchent le sol : personne ne flotte.
     const feet = Math.max(...s.leg.map((p) => p[1]), ...s.leg2.map((p) => p[1]));
-    if (!pose.lift && !["velo", "rameur", "marche"].includes(pose.prop)) assert.ok(feet > -7, `${where} : pieds à ${feet.toFixed()} du sol`);
+    if (pose.on === "mains") assert.ok(s.arm.at(-1)[1] > -1 && feet < -2, `${where} : doit tenir sur les mains seules`);
+    else if (!pose.lift && !["velo", "rameur", "marche"].includes(pose.prop)) assert.ok(feet > -7, `${where} : pieds à ${feet.toFixed()} du sol`);
   }
 }
 ok("dessins dans le cadre, pieds au sol");
